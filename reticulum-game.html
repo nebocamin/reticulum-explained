@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Reticulum game</title>
+<meta name="description" content="Play with a small Reticulum mesh: announces, paths, cut lines, propagation nodes. English and German.">
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: #fbf7f0; --card: #ffffff; --soft: #f4eee4; --ink: #22303c; --dim: #5d6b78; --line: #e4d9c8;
+	--teal: #2a9d8f; --orange: #e98a3a; --pink: #e05f86; --blue: #3d7dd8; --yellow: #e9b53b; --violet: #8a6fdf; --red: #d64545;
+	--shadow: 0 1px 2px rgba(60, 40, 10, .06), 0 6px 24px rgba(60, 40, 10, .06);
+}
+@media (prefers-color-scheme: dark) {
+	:root { --bg: #151a20; --card: #1e252d; --soft: #252d37; --ink: #e8eef3; --dim: #a3b0bc; --line: #333d49; --shadow: none; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html.de body [lang="en"], html.en body [lang="de"] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--blue); }
+
+/* top bar */
+.bar { height: 50px; display: flex; align-items: center; gap: 1.2rem; padding: 0 1rem; border-bottom: 1px solid var(--line); }
+.bar .brand { font-weight: 800; font-size: 1.05rem; text-decoration: none; color: var(--ink); margin-right: auto; white-space: nowrap; }
+.bar .brand small { font-weight: 400; color: var(--dim); }
+.bar a.doc { font-size: .9rem; text-decoration: none; white-space: nowrap; }
+.speed { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--dim); white-space: nowrap; }
+.speed input { width: 7rem; accent-color: var(--orange); }
+.speed b { color: var(--ink); min-width: 2.2rem; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+.lang button { border: 0; margin: 0; padding: .3rem .75rem; background: transparent; color: var(--dim); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* layout */
+.game { height: calc(100% - 50px); display: grid; grid-template-columns: 285px minmax(0, 1fr) 320px; gap: 12px; padding: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; box-shadow: var(--shadow); }
+.panel { min-height: 0; overflow: auto; padding: .8rem .9rem; }
+.stage { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.mapcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: .4rem; }
+.svgwrap { position: relative; flex: 1 1 auto; min-height: 0; }
+#mesh { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+.below { flex: 0 0 clamp(190px, 36vh, 300px); display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; min-height: 0; }
+.below .card { padding: .7rem .9rem; overflow: auto; font-size: .88rem; }
+.logpanel { display: flex; flex-direction: column; padding: .8rem .9rem; min-height: 0; }
+@media (max-width: 1050px) {
+	html, body { height: auto; }
+	.game { height: auto; display: flex; flex-direction: column; }
+	.svgwrap { aspect-ratio: 820 / 500; }
+	.below { flex: none; grid-template-columns: 1fr; }
+	.logpanel { max-height: 24rem; }
+	.bar { flex-wrap: wrap; height: auto; padding: .5rem 1rem; gap: .6rem 1rem; }
+	.game { height: auto; }
+}
+
+/* controls */
+.controls h3, .logpanel h3, .below h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: .6rem 0 .25rem; }
+.controls h3:first-child, .logpanel h3, .below h3 { margin-top: 0; }
+.row { display: flex; flex-wrap: wrap; gap: .3rem; }
+.btn { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer; transition: transform .1s, border-color .15s; }
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.wide { width: 100%; justify-content: flex-start; }
+.dot { width: .65rem; height: .65rem; border-radius: 50%; display: inline-block; flex: none; }
+.note { font-size: .8rem; color: var(--dim); margin: .2rem 0; }
+#mailStatus { font-size: .8rem; color: var(--dim); margin-top: .3rem; }
+#mailStatus b { color: var(--ink); }
+
+/* log */
+#log { list-style: none; margin: 0; padding: 0; font-size: .86rem; overflow: auto; flex: 1 1 auto; min-height: 0; }
+#log li { padding: .4rem 0; border-bottom: 1px dashed var(--line); color: var(--dim); }
+#log li:first-child { font-weight: 600; color: var(--ink); }
+
+/* node info + tips */
+#nodeinfo table { width: 100%; border-collapse: collapse; margin-top: .3rem; }
+#nodeinfo td { padding: .2rem .2rem; border-top: 1px solid var(--line); vertical-align: top; }
+.swatch { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .35rem; }
+.tips ol { margin: 0; padding-left: 1.2rem; }
+.tips li { margin: .12rem 0; }
+.tips ol { font-size: .82rem; }
+
+/* map */
+.edge .vis { stroke-width: 4; stroke-linecap: round; transition: stroke .2s; }
+.edge.wifi .vis { stroke: var(--blue); opacity: .55; }
+.edge.tcp .vis { stroke: var(--dim); opacity: .55; }
+.edge.lora .vis { stroke: var(--orange); stroke-dasharray: 2 9; stroke-width: 5; opacity: .85; }
+.edge .hit { stroke: transparent; stroke-width: 22; cursor: pointer; }
+.edge:hover .vis { opacity: 1; stroke-width: 6; }
+.edge.broken .vis { stroke: var(--red); stroke-dasharray: 6 8; opacity: .8; }
+.edge .cut { font-size: 18px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.edge.broken .cut { opacity: 1; }
+.node { cursor: pointer; }
+.node circle.body { fill: var(--card); stroke: var(--ink); stroke-width: 2; transition: stroke-width .2s; }
+.node.relay circle.body, .node.transport circle.body { stroke: var(--dim); stroke-dasharray: 4 3; }
+.node.sel circle.body { stroke-width: 4; stroke: var(--yellow); stroke-dasharray: none; }
+.node.offline { opacity: .4; }
+.node.ping circle.body { animation: ping .5s; }
+@keyframes ping { 40% { r: 30px; } }
+.node .icon { font-size: 22px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node.relay .icon { font-size: 18px; }
+.node .tag { font-size: 15px; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+.node .label { font-size: 13px; text-anchor: middle; fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.node.relay .label { font-weight: 400; fill: var(--dim); }
+.badge text { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+#g-paths, #g-fx { pointer-events: none; }
+#g-fx text { text-anchor: middle; dominant-baseline: central; }
+.maplegend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: .3rem .6rem .1rem; font-size: .8rem; color: var(--dim); }
+.maplegend svg { vertical-align: middle; margin-right: .25rem; }
+.focusrow { align-items: center; }
+.focusrow .btn { font-size: .76rem; padding: .12rem .5rem; }
+
+@media (prefers-reduced-motion: reduce) { .node.ping circle.body { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+	<a class="brand" href="#">🕸️ <span lang="en">The Reticulum game</span><span lang="de">Das Reticulum-Spiel</span></a>
+	<label class="speed">🐢 <input type="range" id="speed" min="0" max="3" step="1" value="1" aria-label="speed"> 🐇 <b id="speedTxt">1×</b></label>
+	<a class="doc" href="index.html">📖 <span lang="en">How Reticulum works</span><span lang="de">Wie Reticulum funktioniert</span></a>
+	<div class="lang" role="group" aria-label="Language / Sprache">
+		<button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+		<button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+	</div>
+</header>
+
+<div class="game">
+	<aside class="card panel controls">
+		<h3>📣 <span lang="en">Announce</span><span lang="de">Ankündigen</span></h3>
+		<div class="row" id="announceBtns"></div>
+
+		<h3>✉️ <span lang="en">Send from your Retchat</span><span lang="de">Aus deinem Retchat senden</span></h3>
+		<div class="row" id="sendBtns"></div>
+
+		<h3>📩 <span lang="en">Receive</span><span lang="de">Empfangen</span></h3>
+		<div class="row" id="recvBtns"></div>
+
+		<h3>📱 <span lang="en">Devices</span><span lang="de">Geräte</span></h3>
+		<div class="row">
+			<button type="button" class="btn" id="youToggle" aria-pressed="false"></button>
+			<button type="button" class="btn" id="miaToggle" aria-pressed="false"></button>
+			<button type="button" class="btn" id="transportToggle" aria-pressed="false"></button>
+		</div>
+
+		<h3>📮 <span lang="en">Mailbox</span><span lang="de">Briefkasten</span></h3>
+		<div class="row">
+			<button type="button" class="btn" id="propToggle" aria-pressed="true"></button>
+			<button type="button" class="btn" id="ownBoxToggle" aria-pressed="false"></button>
+			<button type="button" class="btn" id="syncBtn"></button>
+		</div>
+		<div id="mailStatus"></div>
+
+		<h3>✂️ <span lang="en">Lines</span><span lang="de">Leitungen</span></h3>
+		<div class="row">
+			<button type="button" class="btn" id="repairAll">🔧 <span lang="en">Repair all</span><span lang="de">Alle reparieren</span></button>
+			<button type="button" class="btn" id="resetMesh">↺ <span lang="en">Start over</span><span lang="de">Neu anfangen</span></button>
+		</div>
+	</aside>
+
+	<section class="stage">
+		<div class="card mapcard">
+			<div class="svgwrap">
+				<svg id="mesh" viewBox="0 0 820 500" role="img" aria-label="Reticulum mesh">
+					<g id="g-edges"></g><g id="g-paths"></g><g id="g-nodes"></g><g id="g-fx"></g>
+				</svg>
+			</div>
+			<div class="maplegend">
+				<span><svg width="28" height="8"><line x1="2" y1="4" x2="26" y2="4" stroke="var(--blue)" stroke-width="4" opacity=".6" stroke-linecap="round"/></svg>Wi-Fi</span>
+				<span><svg width="28" height="8"><line x1="2" y1="4" x2="26" y2="4" stroke="var(--orange)" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/></svg><span lang="en">LoRa radio (slow)</span><span lang="de">LoRa-Funk (langsam)</span></span>
+				<span><svg width="28" height="8"><line x1="2" y1="4" x2="26" y2="4" stroke="var(--dim)" stroke-width="4" opacity=".6" stroke-linecap="round"/></svg><span lang="en">TCP over the internet</span><span lang="de">TCP übers Internet</span></span>
+				<span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="3 2"/></svg><span lang="en">transport node (relays)</span><span lang="de">Transport-Knoten (leitet weiter)</span></span>
+				<span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/></svg><span lang="en">endpoint</span><span lang="de">Endpunkt</span></span>
+				<span>✂️ <span lang="en">click a line: cut / repair</span><span lang="de">Linie anklicken: trennen / reparieren</span></span>
+			</div>
+			<div class="maplegend focusrow">
+				<span>🧭 <span lang="en">Arrows (next step) and ① hops for:</span><span lang="de">Pfeile (nächster Schritt) und ① Hops für:</span></span>
+				<span class="row" id="focusBtns"></span>
+			</div>
+		</div>
+		<div class="below">
+			<div class="card" id="nodeinfo"></div>
+			<div class="card tips">
+				<h3>💡 <span lang="en">Try this</span><span lang="de">Probier mal</span></h3>
+				<ol lang="en">
+					<li>Let Mia announce, write to her, follow the arrows.</li>
+					<li>Cut <i>Home router – Public hub</i>, send again: the radio route.</li>
+					<li>Also cut <i>Retchat – Rooftop</i> and <i>Hub – Hilltop</i>: kulupulipu? Then Mia as transport.</li>
+					<li>Mia offline, write to her, Mia online again: the mailbox.</li>
+					<li>Cut both of your lines, let Mia write, repair one, sync.</li>
+					<li>Announce yourself, go offline, let Mia write: what does Driftline do?</li>
+					<li>Give Mia her own mailbox 📮B and write to the offline Mia: A passes it on to B. Then cut <i>Hub – Hilltop</i> and try again.</li>
+				</ol>
+				<ol lang="de">
+					<li>Mia ankündigen lassen, ihr schreiben, den Pfeilen folgen.</li>
+					<li><i>WLAN-Router – Hub</i> trennen, nochmal senden: der Funkweg.</li>
+					<li>Dazu <i>Retchat – Dach</i> und <i>Hub – Hügel</i> trennen: kulupulipu? Dann Mia als Transport.</li>
+					<li>Mia offline, ihr schreiben, Mia wieder online: der Briefkasten.</li>
+					<li>Deine beiden Leitungen trennen, Mia schreiben lassen, eine reparieren, synchronisieren.</li>
+					<li>Kündige dich an, geh offline, lass Mia schreiben: Was macht Driftline?</li>
+					<li>Gib Mia ihren eigenen Briefkasten 📮B und schreib der Offline-Mia: A reicht an B weiter. Dann <i>Hub – Hügel</i> trennen und nochmal.</li>
+				</ol>
+			</div>
+		</div>
+	</section>
+
+	<aside class="card logpanel">
+		<h3>📜 <span lang="en">What's happening</span><span lang="de">Was passiert</span></h3>
+		<ul id="log" aria-live="polite"></ul>
+	</aside>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- language ---------- */
+let lang = 'en';
+function setLang(l) {
+	lang = l === 'de' ? 'de' : 'en';
+	document.documentElement.lang = lang;
+	document.documentElement.classList.remove('de', 'en');
+	document.documentElement.classList.add(lang);
+	document.title = lang === 'de' ? 'Das Reticulum-Spiel' : 'The Reticulum game';
+	for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+	try { localStorage.setItem('lang', lang); } catch (e) {}
+	renderAll();
+}
+const tr = (o) => (typeof o === 'string' ? o : o[lang]);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+for (const b of document.querySelectorAll('[data-set-lang]')) b.addEventListener('click', () => setLang(b.dataset.setLang));
+
+/* ---------- the world ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, parent) => {
+	const el = document.createElementNS(NS, tag);
+	for (const k in attrs) el.setAttribute(k, attrs[k]);
+	if (parent) parent.append(el);
+	return el;
+};
+const NODES = {
+	you:     { x: 70,  y: 245, kind: 'end',   icon: '💻', color: '#3d7dd8', name: { en: 'Retchat', de: 'Retchat' }, label: { en: 'You · Retchat', de: 'Du · Retchat' } },
+	r1:      { x: 215, y: 125, kind: 'relay', icon: '📶', name: { en: 'Home router', de: 'WLAN-Router' } },
+	r2:      { x: 215, y: 370, kind: 'relay', icon: '📡', name: { en: 'Rooftop RNode', de: 'RNode auf dem Dach' } },
+	r3:      { x: 410, y: 120, kind: 'relay', icon: '🖥️', name: { en: 'Public hub', de: 'Öffentlicher Hub' } },
+	r4:      { x: 410, y: 330, kind: 'relay', icon: '📡', name: { en: 'Hilltop repeater', de: 'Repeater am Hügel' } },
+	r5:      { x: 610, y: 135, kind: 'relay', icon: '🖥️', name: { en: 'Club hub', de: 'Vereins-Hub' } },
+	r6:      { x: 610, y: 370, kind: 'relay', icon: '📡', name: { en: 'Village relay', de: 'Dorf-Relais' } },
+	mia:     { x: 750, y: 250, kind: 'end',   icon: '📱', color: '#e05f86', name: { en: 'Mia · Driftline', de: 'Mia · Driftline' } },
+	madpico: { x: 560, y: 38,  kind: 'end',   icon: '🧩', color: '#2a9d8f', name: { en: 'madpico', de: 'madpico' } },
+	kulu:    { x: 410, y: 450, kind: 'end',   icon: '👥', color: '#8a6fdf', name: { en: 'kulupulipu', de: 'kulupulipu' } },
+	prop:    { x: 290, y: 38,  kind: 'end',   icon: '📮', color: '#d9a21b', name: { en: 'Propagation node A', de: 'Propagation-Knoten A' }, optional: true },
+	prop2:   { x: 740, y: 440, kind: 'end',   icon: '📮', color: '#b8860b', name: { en: 'Propagation node B', de: 'Propagation-Knoten B' }, optional: true },
+};
+const EDGES = [
+	['you', 'r1', 'wifi'], ['you', 'r2', 'lora'], ['r1', 'r3', 'tcp'], ['r2', 'r4', 'lora'], ['r3', 'r4', 'tcp'],
+	['r3', 'r5', 'tcp'], ['r4', 'r6', 'lora'], ['r5', 'mia', 'wifi'], ['r6', 'mia', 'lora'], ['r3', 'madpico', 'tcp'], ['r4', 'kulu', 'wifi'], ['r3', 'prop', 'tcp'], ['r6', 'prop2', 'wifi'],
+].map(([a, b, type]) => ({ a, b, type, broken: false }));
+const LATENCY = { wifi: 420, tcp: 520, lora: 1300 };
+const RELAY_DELAY = 220;
+const DESTS = ['mia', 'madpico', 'kulu', 'you', 'prop', 'prop2'];
+const APP = { you: 'Retchat', mia: 'Driftline', kulu: 'kulupulipu' };
+const SENDS = {
+	'you>mia':     { go: '✉️', back: '✓✓', what: { en: '“Pizza tonight? 🍕”', de: '„Pizza heute Abend? 🍕“' } },
+	'you>madpico': { go: '📨', back: '📄', what: { en: 'a page request for /page/index.mu', de: 'eine Seitenanfrage für /page/index.mu' } },
+	'you>kulu':    { go: '✉️', back: '✓✓', what: { en: 'a message to the group chat', de: 'eine Nachricht an den Gruppenchat' } },
+	'mia>you':     { go: '💬', back: '✓✓', what: { en: '“Yes! 8 pm? 🍕”', de: '„Ja! Um 20 Uhr? 🍕“' } },
+	'kulu>you':    { go: '👥', back: '✓✓', what: { en: 'a group chat message, fanned out to every member', de: 'eine Gruppenchat-Nachricht, verteilt an alle Mitglieder' } },
+};
+const SPEEDS = [0.5, 1, 2, 3];
+
+const N = (id) => tr(NODES[id].name);
+const mapName = (id) => tr(NODES[id].label || NODES[id].name);
+const first = (id, l) => NODES[id].name[l].split(' · ')[0];
+const hopsTxt = (h) => (lang === 'de' ? `${h} Hop${h === 1 ? '' : 's'}` : `${h} hop${h === 1 ? '' : 's'}`);
+const hidden = (id) => (NODES[id].optional && !propOn) || (id === 'prop2' && !miaOwnBox);
+const usable = (e) => !hidden(e.a) && !hidden(e.b);
+const isRelay = (id) => NODES[id].kind === 'relay' || (!!NODES[id].transport && !NODES[id].offline);
+const neighbours = (id) => EDGES.filter((e) => (e.a === id || e.b === id) && usable(e)).map((e) => ({ edge: e, id: e.a === id ? e.b : e.a }));
+const edgeOf = (a, b) => EDGES.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+
+let paths, flights, timers, pending, focus, selected, logItems, idleHooks, wasBusy, store, peerOf, miaSyncPlanned, peerSyncPlanned;
+let propOn = true, miaOwnBox = false, speed = 1;
+const emptyStore = () => ({ prop: { mia: 0, you: 0 }, prop2: { mia: 0, you: 0 } });
+const els = { nodes: {}, edges: [] };
+
+function resetMesh() {
+	paths = {}; for (const id in NODES) paths[id] = {};
+	flights = []; timers = []; pending = null; focus = null; selected = null; idleHooks = []; wasBusy = false;
+	store = emptyStore(); peerOf = { prop: false, prop2: false }; miaSyncPlanned = false; peerSyncPlanned = false;
+	for (const e of EDGES) e.broken = false;
+	for (const id of ['you', 'mia']) { NODES[id].offline = false; NODES[id].transport = false; }
+	document.getElementById('g-fx').replaceChildren();
+	logItems = [];
+	log({
+		en: '👋 Welcome! Nobody knows anybody yet. Let someone announce, or just send: Retchat will ask around.',
+		de: '👋 Willkommen! Noch kennt niemand niemanden. Lass jemanden ankündigen, oder schick einfach los: Retchat fragt dann herum.',
+	});
+	renderAll();
+}
+
+/* ---------- log & timing ---------- */
+function log(entry) {
+	logItems.unshift(entry);
+	logItems = logItems.slice(0, 60);
+	renderLog();
+}
+function renderLog() {
+	document.getElementById('log').replaceChildren(...logItems.map((e) => { const li = document.createElement('li'); li.textContent = tr(e); return li; }));
+}
+function later(ms, fn) { timers.push({ at: performance.now() + ms / speed, fn }); }
+const busy = () => flights.length > 0 || timers.length > 0;
+function whenIdle(fn) { idleHooks.push(fn); }
+
+/* ---------- drawing ---------- */
+function buildMesh() {
+	const ge = document.getElementById('g-edges'), gn = document.getElementById('g-nodes');
+	EDGES.forEach((e, i) => {
+		const A = NODES[e.a], B = NODES[e.b];
+		const g = svgEl('g', { class: 'edge ' + e.type }, ge);
+		svgEl('line', { class: 'vis', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		svgEl('line', { class: 'hit', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		const cut = svgEl('text', { class: 'cut', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g);
+		cut.textContent = '✂️';
+		g.addEventListener('click', () => toggleEdge(e));
+		els.edges[i] = g;
+	});
+	for (const id in NODES) {
+		const n = NODES[id];
+		const g = svgEl('g', { class: 'node ' + n.kind, transform: `translate(${n.x},${n.y})`, tabindex: 0, role: 'button' }, gn);
+		svgEl('circle', { class: 'body', r: n.kind === 'end' ? 25 : 20 }, g);
+		if (n.color) svgEl('circle', { r: 29, fill: 'none', stroke: n.color, 'stroke-width': 3, opacity: .9 }, g);
+		const icon = svgEl('text', { class: 'icon' }, g); icon.textContent = n.icon;
+		const label = svgEl('text', { class: 'label', y: n.kind === 'end' ? 48 : 38 }, g);
+		const badge = svgEl('g', { class: 'badge', transform: 'translate(20,-20)', style: 'display:none' }, g);
+		svgEl('circle', { r: 10 }, badge); svgEl('text', {}, badge);
+		const mailMia = svgEl('g', { class: 'badge', transform: 'translate(-22,-20)', style: 'display:none' }, g);
+		svgEl('circle', { r: 10, fill: NODES.mia.color }, mailMia); svgEl('text', {}, mailMia);
+		const mailYou = svgEl('g', { class: 'badge', transform: 'translate(-24,4)', style: 'display:none' }, g);
+		svgEl('circle', { r: 10, fill: NODES.you.color }, mailYou); svgEl('text', {}, mailYou);
+		const zz = svgEl('text', { class: 'tag', x: 26, y: -18, style: 'display:none' }, g); zz.textContent = '💤';
+		const tp = svgEl('text', { class: 'tag', x: 25, y: 20, style: 'display:none' }, g); tp.textContent = '🔁';
+		const pe = svgEl('text', { class: 'tag', x: 27, y: 20, style: 'display:none' }, g); pe.textContent = '🤝';
+		const select = () => { selected = id; renderNodes(); renderInfo(); };
+		g.addEventListener('click', select);
+		g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(); } });
+		els.nodes[id] = { g, label, badge, mailMia, mailYou, zz, tp, pe };
+	}
+}
+function renderEdges() {
+	EDGES.forEach((e, i) => { els.edges[i].classList.toggle('broken', e.broken); els.edges[i].style.display = usable(e) ? '' : 'none'; });
+}
+function renderNodes() {
+	for (const id in NODES) {
+		const n = NODES[id], { g, label, badge, mailMia, mailYou, zz, tp, pe } = els.nodes[id];
+		const st = store[id];
+		g.style.display = hidden(id) ? 'none' : '';
+		g.classList.toggle('offline', !!n.offline);
+		g.classList.toggle('transport', !!n.transport);
+		g.classList.toggle('sel', selected === id);
+		zz.style.display = n.offline ? '' : 'none';
+		tp.style.display = n.transport ? '' : 'none';
+		mailMia.style.display = st && st.mia ? '' : 'none';
+		mailMia.lastChild.textContent = st ? st.mia : '';
+		mailYou.style.display = st && st.you ? '' : 'none';
+		mailYou.lastChild.textContent = st ? st.you : '';
+		pe.style.display = peerOf[id] ? '' : 'none';
+		label.textContent = mapName(id);
+		g.setAttribute('aria-label', mapName(id));
+		const p = focus && paths[id][focus];
+		if (p) {
+			badge.style.display = '';
+			badge.firstChild.setAttribute('fill', NODES[focus].color);
+			badge.lastChild.textContent = p.hops;
+		} else badge.style.display = 'none';
+	}
+}
+function renderPaths() {
+	const gp = document.getElementById('g-paths');
+	gp.replaceChildren();
+	if (!focus || hidden(focus)) return;
+	const color = NODES[focus].color;
+	for (const id in NODES) {
+		const p = paths[id][focus];
+		if (!p || hidden(id)) continue;
+		const A = NODES[id], B = NODES[p.via];
+		const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+		const r0 = (A.kind === 'end' ? 31 : 24), r1 = r0 + 30;
+		const x0 = A.x + ux * r0, y0 = A.y + uy * r0, x1 = A.x + ux * r1, y1 = A.y + uy * r1;
+		svgEl('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round' }, gp);
+		const px = -uy, py = ux;
+		svgEl('polygon', { points: `${x1 + ux * 9},${y1 + uy * 9} ${x1 + px * 6},${y1 + py * 6} ${x1 - px * 6},${y1 - py * 6}`, fill: color }, gp);
+	}
+}
+function setFocus(id) { focus = id; renderPaths(); renderNodes(); renderFocusBtns(); }
+function renderInfo() {
+	const box = document.getElementById('nodeinfo');
+	const title = `<h3>🔎 ${lang === 'de' ? 'Blick in den Kopf' : 'Look inside'}</h3>`;
+	if (!selected || hidden(selected)) {
+		box.innerHTML = title + (lang === 'de'
+			? '<b>👆 Klick auf einen Punkt</b>, um ihm in den Kopf zu schauen: Was weiß er über das Netz? Jeder kennt nur den nächsten Schritt.'
+			: '<b>👆 Click on a dot</b> to look into its head: what does it know about the network? Everyone only knows the next step.');
+		return;
+	}
+	const n = NODES[selected];
+	const role = n.offline ? (lang === 'de' ? 'Gerade offline: empfängt nichts und antwortet auf nichts.' : 'Offline right now: receives nothing and answers nothing.')
+		: store[selected] ? mailboxRole(selected)
+		: n.transport ? (lang === 'de' ? 'Endpunkt mit Transport: hat eigene Adressen und leitet jetzt auch für andere weiter.' : 'Endpoint with transport: has its own addresses and now also relays for others.')
+		: n.kind === 'relay' ? (lang === 'de' ? 'Transport-Knoten: gibt Announces und Pakete für andere weiter.' : 'Transport node: passes announces and packets on for others.')
+		: (lang === 'de' ? 'Endpunkt: hat eigene Adressen, leitet aber nichts für andere weiter.' : 'Endpoint: has its own addresses, but doesn\'t forward anything for others.');
+	const rows = DESTS.filter((d) => paths[selected][d] && !hidden(d)).map((d) => {
+		const p = paths[selected][d];
+		return `<tr><td><span class="swatch" style="background:${NODES[d].color}"></span>${esc(N(d))}</td><td>→ ${esc(N(p.via))}</td><td>${hopsTxt(p.hops)}</td></tr>`;
+	});
+	box.innerHTML = title + `<b>${n.icon} ${esc(mapName(selected))}</b><div class="note">${role}</div>` + (rows.length
+		? `<table><tr><td class="note">${lang === 'de' ? 'Ziel' : 'destination'}</td><td class="note">${lang === 'de' ? 'nächster Schritt' : 'next step'}</td><td class="note">${lang === 'de' ? 'Entfernung' : 'distance'}</td></tr>${rows.join('')}</table>`
+		: `<p class="note">${lang === 'de' ? 'Kennt noch keinen Weg. Die Tabelle ist leer.' : 'Knows no way yet. The table is empty.'}</p>`);
+}
+function mailboxRole(id) {
+	const de = lang === 'de', st = store[id], users = [];
+	if (id === 'prop') users.push(de ? 'dich' : 'you');
+	if (miaBox() === id) users.push('Mia');
+	const other = otherBox(id);
+	return (de
+		? `Propagation-Knoten: ein Briefkasten im Mesh. Hebt verschlüsselte Nachrichten auf, bis der Empfänger sie abholt, liefert nie von selbst aus. Briefkasten für: ${users.join(' und ')}. Liegt hier: ${st.mia} für Mia, ${st.you} für dich.`
+		: `Propagation node: a mailbox in the mesh. Keeps encrypted messages until the recipient picks them up, never delivers by itself. Mailbox for: ${users.join(' and ')}. Stored here: ${st.mia} for Mia, ${st.you} for you.`)
+		+ (hidden(other) ? '' : peerOf[id] ? (de ? ` 🤝 Peer: ${NODES[other].name.de}.` : ` 🤝 Peer: ${NODES[other].name.en}.`) : (de ? ' Noch kein Peer.' : ' No peer yet.'));
+}
+function pingNode(id) {
+	const g = els.nodes[id].g;
+	g.classList.remove('ping'); void g.getBBox(); g.classList.add('ping');
+}
+function ripple(id, color) {
+	const n = NODES[id];
+	const c = svgEl('circle', { cx: n.x, cy: n.y, r: 26, fill: 'none', stroke: color, 'stroke-width': 3 }, document.getElementById('g-fx'));
+	flights.push({ ripple: c, t0: performance.now(), dur: 700 / speed });
+}
+function fly(from, to, opts) {
+	const edge = edgeOf(from, to);
+	const g = svgEl('g', {}, document.getElementById('g-fx'));
+	if (opts.label) {
+		svgEl('circle', { r: 13, fill: 'var(--card)', stroke: opts.color, 'stroke-width': 2 }, g);
+		const t = svgEl('text', { 'font-size': opts.label.length > 1 && !/\p{Extended_Pictographic}/u.test(opts.label) ? 11 : 15, 'font-weight': 700, fill: opts.color }, g);
+		t.textContent = opts.label;
+	} else {
+		svgEl('circle', { r: 6, fill: opts.color, stroke: 'var(--card)', 'stroke-width': 2 }, g);
+	}
+	flights.push({ g, from, to, edge, t0: performance.now(), dur: LATENCY[edge.type] / speed, onArrive: opts.onArrive });
+}
+
+/* ---------- paths ---------- */
+let announceSeq = 0;
+function learn(node, dest, via, hops, id) {
+	if (NODES[node].offline) return false;
+	const cur = paths[node][dest];
+	// like RNS: take a shorter path, or a newer announce that is at least as short
+	if (cur && (hops > cur.hops || (hops === cur.hops && id <= cur.id))) return false;
+	const same = cur && cur.via === via && cur.hops === hops;
+	paths[node][dest] = { via, hops, id };
+	if (!same) {
+		pingNode(node);
+		renderPaths(); renderNodes(); if (selected === node) renderInfo();
+		if (node === 'you' && dest !== 'you') {
+			log({
+				en: `👂 Your Retchat heard it: ${NODES[dest].name.en} is ${hops} hop${hops === 1 ? '' : 's'} away, first step via ${NODES[via].name.en}.`,
+				de: `👂 Dein Retchat hat es gehört: ${NODES[dest].name.de} ist ${hops} Hop${hops === 1 ? '' : 's'} entfernt, erster Schritt über ${NODES[via].name.de}.`,
+			});
+		}
+	}
+	if (pending && pending.origin === node && pending.dest === dest) {
+		const p = pending; pending = null;
+		later(600, p.then);
+	}
+	return true;
+}
+function validPath(node, dest) {
+	let cur = node;
+	for (let i = 0; i < 20 && cur !== dest; i++) {
+		if (cur !== node && !isRelay(cur)) return false;
+		const p = paths[cur][dest], e = p && edgeOf(cur, p.via);
+		if (!p || e.broken || !usable(e)) return false;
+		cur = p.via;
+	}
+	return cur === dest;
+}
+function prune() {
+	const dead = [];
+	for (const id in NODES) for (const d in paths[id]) if (!validPath(id, d)) dead.push([id, d]);
+	for (const [id, d] of dead) delete paths[id][d];
+	return dead.length;
+}
+function endpointsInTheWay(from, dest) {
+	const parent = { [from]: null }, queue = [from];
+	while (queue.length) {
+		const cur = queue.shift();
+		if (cur === dest) break;
+		for (const nb of neighbours(cur)) {
+			if (nb.edge.broken || nb.id in parent || NODES[nb.id].offline && nb.id !== dest) continue;
+			parent[nb.id] = cur; queue.push(nb.id);
+		}
+	}
+	if (!(dest in parent)) return [];
+	const out = [];
+	for (let cur = parent[dest]; cur && cur !== from; cur = parent[cur]) if (!isRelay(cur)) out.unshift(cur);
+	return out;
+}
+function isConnected(from, dest) {
+	const seen = new Set([from]), queue = [from];
+	while (queue.length) {
+		const cur = queue.shift();
+		if (cur === dest) return true;
+		for (const nb of neighbours(cur)) if (!nb.edge.broken && !seen.has(nb.id)) { seen.add(nb.id); queue.push(nb.id); }
+	}
+	return false;
+}
+
+/* ---------- announces & path requests ---------- */
+function announce(dest, quiet, pathResponse) {
+	if (NODES[dest].offline) return;
+	setFocus(dest);
+	const id = ++announceSeq;
+	log({
+		en: `📣 ${NODES[dest].name.en} announces: “Here I am, this is my key, signed by me.”`,
+		de: `📣 ${NODES[dest].name.de} ruft: „Hier bin ich, das ist mein Schlüssel, von mir unterschrieben.“`,
+	});
+	ripple(dest, NODES[dest].color);
+	for (const nb of neighbours(dest)) if (!nb.edge.broken) sendAnnounce(dest, nb.id, dest, 0, id);
+	// LXMF only peers on real announces, not on answers to path requests
+	if (!pathResponse && store[dest]) whenIdle(() => evaluatePeering(otherBox(dest), dest));
+	if (!quiet) whenIdle(() => {
+		const known = Object.keys(NODES).filter((x) => x !== dest && paths[x][dest]).length;
+		log({
+			en: `🗺️ Done. ${known} devices now know which direction ${NODES[dest].name.en} is in, and none of them knows the whole route.`,
+			de: `🗺️ Fertig. ${known} Geräte wissen jetzt, in welcher Richtung ${NODES[dest].name.de} liegt, und keines kennt den ganzen Weg.`,
+		});
+	});
+}
+function sendAnnounce(from, to, dest, hops, id) {
+	fly(from, to, {
+		color: NODES[dest].color,
+		onArrive: (lost) => {
+			if (lost || to === dest) return;
+			const h = hops + 1;
+			if (!learn(to, dest, from, h, id)) return;
+			if (isRelay(to)) later(RELAY_DELAY, () => {
+				for (const nb of neighbours(to)) if (nb.id !== from && !nb.edge.broken) sendAnnounce(to, nb.id, dest, h, id);
+			});
+		},
+	});
+}
+function ask(origin, dest, then, fail) {
+	const req = { origin, dest, then };
+	pending = req;
+	const seen = new Set([origin]), parent = {};
+	let answered = false;
+	log(origin === 'you'
+		? { en: `❓ Your Retchat doesn't know a way to ${NODES[dest].name.en} yet, so it asks the network: a path request.`, de: `❓ Dein Retchat kennt noch keinen Weg zu ${NODES[dest].name.de}, also fragt er ins Netz: eine Pfadanfrage.` }
+		: { en: `❓ ${NODES[origin].name.en} doesn't know a way to ${NODES[dest].name.en} yet and asks the network.`, de: `❓ ${NODES[origin].name.de} kennt noch keinen Weg zu ${NODES[dest].name.de} und fragt ins Netz.` });
+	ripple(origin, 'var(--yellow)');
+	const respond = (at, hops, id) => {
+		const next = parent[at];
+		fly(at, next, {
+			color: NODES[dest].color,
+			onArrive: (lost) => {
+				if (lost) return;
+				learn(next, dest, at, hops + 1, id);
+				if (next !== origin) later(RELAY_DELAY, () => respond(next, hops + 1, id));
+			},
+		});
+	};
+	const spread = (from) => {
+		if (answered) return;
+		for (const nb of neighbours(from)) {
+			if (nb.edge.broken || seen.has(nb.id)) continue;
+			const to = nb.id;
+			fly(from, to, {
+				label: '?', color: '#c9921a',
+				onArrive: (lost) => {
+					if (lost || seen.has(to) || answered || NODES[to].offline) return;
+					seen.add(to); parent[to] = from;
+					pingNode(to);
+					if (to === dest) {
+						answered = true;
+						log({
+							en: `🙋 ${NODES[dest].name.en} hears the question and answers with a fresh announce.`,
+							de: `🙋 ${NODES[dest].name.de} hört die Frage und antwortet mit einem frischen Announce.`,
+						});
+						later(350, () => announce(dest, true, true));
+					} else if (isRelay(to) && validPath(to, dest)) {
+						answered = true;
+						log({
+							en: `💡 ${NODES[to].name.en} already knows the way to ${NODES[dest].name.en} and answers on its behalf.`,
+							de: `💡 ${NODES[to].name.de} kennt den Weg zu ${NODES[dest].name.de} schon und antwortet stellvertretend.`,
+						});
+						later(RELAY_DELAY, () => respond(to, paths[to][dest].hops, ++announceSeq));
+					} else if (isRelay(to)) later(RELAY_DELAY, () => spread(to));
+				},
+			});
+		}
+	};
+	spread(origin);
+	whenIdle(() => { if (pending === req) { pending = null; fail(); } });
+}
+
+/* ---------- moving things hop by hop ---------- */
+function transfer(origin, dest, o) {
+	const step = (at, trail) => {
+		if (at === dest) {
+			pingNode(at);
+			o.onArrive(trail);
+			if (o.back) later(400, () => ret(trail, trail.length - 1));
+			return;
+		}
+		const p = paths[at][dest];
+		if (!p || edgeOf(at, p.via).broken) return o.onFail('stuck', at);
+		if (o.narrate && at !== origin && isRelay(at) && trail.length === 2) {
+			log({
+				en: `🔎 ${NODES[at].name.en} checks its table: “${NODES[dest].name.en}? Pass it to ${NODES[p.via].name.en}.” That's all it knows.`,
+				de: `🔎 ${NODES[at].name.de} schaut in die Tabelle: „${NODES[dest].name.de}? Weiter an ${NODES[p.via].name.de}.“ Mehr weiß er nicht.`,
+			});
+		}
+		later(at === origin ? 0 : RELAY_DELAY, () => fly(at, p.via, {
+			label: o.label, color: o.color,
+			onArrive: (lost) => {
+				if (lost) return o.onFail('lost', p.via);
+				if (NODES[p.via].offline) return o.onFail('offline', at);
+				pingNode(p.via);
+				step(p.via, [...trail, p.via]);
+			},
+		}));
+	};
+	const ret = (trail, i) => {
+		if (i === 0) { pingNode(origin); if (o.onBack) o.onBack(); return; }
+		fly(trail[i], trail[i - 1], {
+			label: o.back, color: o.color,
+			onArrive: (lost) => {
+				if (lost) return o.onFail('lost', trail[i - 1]);
+				if (NODES[trail[i - 1]].offline) return o.onFail('offline', trail[i]);
+				pingNode(trail[i - 1]); later(120, () => ret(trail, i - 1));
+			},
+		});
+	};
+	step(origin, [origin]);
+}
+
+/* ---------- messages ---------- */
+function send(from, to) {
+	if (!paths[from][to]) return ask(from, to, () => send(from, to), () => noPath(from, to));
+	setFocus(to);
+	const s = SENDS[from + '>' + to];
+	log(from === 'you'
+		? { en: `${s.go} You send ${s.what.en} to ${NODES[to].name.en}. It's addressed only to ${NODES[to].name.en}'s hash.`, de: `${s.go} Du schickst ${s.what.de} an ${NODES[to].name.de}. Adressiert nur an den Hash von ${NODES[to].name.de}.` }
+		: { en: `${s.go} ${first(from, 'en')} sends you ${s.what.en}. It's addressed only to your hash.`, de: `${s.go} ${first(from, 'de')} schickt dir ${s.what.de}. Adressiert nur an deinen Hash.` });
+	transfer(from, to, {
+		label: s.go, back: s.back, color: NODES[from === 'you' ? to : from].color, narrate: true,
+		onArrive: (trail) => log(to === 'you'
+			? { en: `🎯 Arrived after ${trail.length - 1} hops. Your Retchat opens it, nobody else could. Now ${s.back} travels back the same way.`, de: `🎯 Angekommen nach ${trail.length - 1} Hops. Dein Retchat öffnet sie, sonst könnte das niemand. Jetzt reist ${s.back} denselben Weg zurück.` }
+			: { en: `🎯 Arrived after ${trail.length - 1} hops. ${NODES[to].name.en} opens it, nobody else could. Now ${s.back} travels back the same way.`, de: `🎯 Angekommen nach ${trail.length - 1} Hops. ${NODES[to].name.de} öffnet es, sonst könnte das niemand. Jetzt reist ${s.back} denselben Weg zurück.` }),
+		onBack: () => log(to === 'madpico'
+			? { en: '📄 The page is here! (A real page load first builds a link with fresh keys: 3 packets, 297 bytes.)', de: '📄 Die Seite ist da! (Ein echter Seitenabruf baut vorher einen Link mit frischen Schlüsseln: 3 Pakete, 297 Bytes.)' }
+			: from === 'you'
+				? { en: '✓✓ Delivery proof received: Retchat shows two ticks. The proof is signed by the recipient, so it can\'t be faked.', de: '✓✓ Zustellbestätigung erhalten: Retchat zeigt zwei Haken. Die Bestätigung ist vom Empfänger unterschrieben, also nicht fälschbar.' }
+				: from === 'mia'
+					? { en: '✓✓ Your Retchat signed the delivery proof, and Mia\'s Driftline now shows “Delivered”.', de: '✓✓ Dein Retchat hat die Zustellbestätigung unterschrieben, und Mias Driftline zeigt jetzt „Zugestellt“.' }
+					: { en: '✓✓ kulupulipu gets your signed delivery proof. It does the same with every other member of the group.', de: '✓✓ kulupulipu bekommt deine unterschriebene Zustellbestätigung. Genauso läuft es mit jedem anderen Mitglied der Gruppe.' }),
+		onFail: (kind, at) => failed(from, to, kind, at),
+	});
+}
+function failed(from, to, kind, at) {
+	if (kind === 'offline') {
+		log(to === 'you'
+			? { en: '📴 Your laptop is off. Nobody picks up, and no delivery proof comes back.', de: '📴 Dein Laptop ist aus. Niemand nimmt ab, und es kommt keine Zustellbestätigung zurück.' }
+			: { en: `📴 ${NODES[to].name.en} is offline. Nobody picks up, and no delivery proof comes back.`, de: `📴 ${NODES[to].name.de} ist offline. Niemand nimmt ab, und es kommt keine Zustellbestätigung zurück.` });
+	} else if (kind === 'lost') {
+		log({ en: '💥 The line broke while the packet was on it. Lost!', de: '💥 Die Leitung ist gerissen, während das Paket unterwegs war. Verloren!' });
+	} else {
+		log({ en: `🚧 ${NODES[at].name.en} doesn't know a way to ${NODES[to].name.en} any more.`, de: `🚧 ${NODES[at].name.de} kennt keinen Weg mehr zu ${NODES[to].name.de}.` });
+	}
+	giveUp(from, to, 'direct');
+}
+function noPath(from, to) {
+	const blockers = endpointsInTheWay(from, to);
+	if (NODES[to].offline && !blockers.length && isConnected(from, to)) {
+		log(to === 'you'
+			? { en: '📴 Nobody answers: your laptop is off, and no relay remembers your path.', de: '📴 Niemand antwortet: Dein Laptop ist aus, und kein Relais kennt deinen Pfad noch.' }
+			: { en: `📴 Nobody answers: ${first(to, 'en')}'s phone is off, and no relay remembers the way.`, de: `📴 Niemand antwortet: ${first(to, 'de')}s Handy ist aus, und kein Relais kennt den Weg noch.` });
+	} else if (blockers.length) {
+		const en = blockers.map((id) => NODES[id].name.en).join(', '), de = blockers.map((id) => NODES[id].name.de).join(', ');
+		log({
+			en: `🚧 The only line left to ${NODES[to].name.en} runs through ${en}. That's an endpoint, not a transport node: it hears the question but doesn't pass anything on for others. So: no path.`,
+			de: `🚧 Die einzige verbliebene Leitung zu ${NODES[to].name.de} führt über ${de}. Das ist ein Endpunkt, kein Transport-Knoten: Er hört die Frage, leitet aber nichts für andere weiter. Also: kein Pfad.`,
+		});
+	} else {
+		log({ en: `🚧 No way to ${NODES[to].name.en} at all.`, de: `🚧 Es gibt gar keinen Weg zu ${NODES[to].name.de}.` });
+	}
+	giveUp(from, to, 'nopath');
+}
+// What each app really does when direct delivery doesn't work.
+function giveUp(from, to, stage) {
+	if (from === 'you') {
+		if (to === 'mia' && propOn) return later(900, () => propagate('you', 'mia'));
+		log({ en: 'Retchat keeps the message and tries again later, with a new path request.', de: 'Retchat behält die Nachricht und versucht es später nochmal, mit einer neuen Pfadanfrage.' });
+	} else if (from === 'mia') {
+		if (propOn) {
+			if (stage === 'direct') log({ en: '🔁 Direct delivery failed, so Driftline tries again through Mia\'s mailbox (like NomadNet\'s “try propagation on fail”).', de: '🔁 Direkt hat es nicht geklappt, also versucht Driftline es nochmal über Mias Briefkasten (wie NomadNets „try propagation on fail“).' });
+			return later(900, () => propagate('mia', 'you'));
+		}
+		log({ en: '❌ Without a propagation node Driftline shows “Not sent — tap to retry”.', de: '❌ Ohne Propagation-Knoten zeigt Driftline „Nicht gesendet – tippen zum Wiederholen“.' });
+	} else {
+		log({ en: 'kulupulipu keeps the message and tries again later.', de: 'kulupulipu behält die Nachricht und versucht es später nochmal.' });
+	}
+}
+
+/* ---------- propagation: mailboxes in the mesh ---------- */
+const AUTOPEER_MAXDEPTH = 4;
+const miaBox = () => (miaOwnBox ? 'prop2' : 'prop');
+const boxOf = (who) => (who === 'mia' ? miaBox() : 'prop');
+const otherBox = (b) => (b === 'prop' ? 'prop2' : 'prop');
+function propagate(from, to) {
+	const box = boxOf(from);
+	if (!paths[from][box]) {
+		return ask(from, box, () => propagate(from, to), () => log({
+			en: `📭 ${NODES[box].name.en} can't be reached either. ${APP[from]} keeps the message and tries again later.`,
+			de: `📭 ${NODES[box].name.de} ist auch nicht erreichbar. ${APP[from]} behält die Nachricht und versucht es später nochmal.`,
+		}));
+	}
+	setFocus(box);
+	log(from === 'you'
+		? { en: `📮 Plan B: Retchat hands the message to its mailbox, ${NODES[box].name.en}.`, de: `📮 Plan B: Retchat gibt die Nachricht bei seinem Briefkasten ab, ${NODES[box].name.de}.` }
+		: { en: `📮 Plan B: Driftline hands the message to Mia's mailbox, ${NODES[box].name.en}.`, de: `📮 Plan B: Driftline gibt die Nachricht bei Mias Briefkasten ab, ${NODES[box].name.de}.` });
+	transfer(from, box, {
+		label: '✉️', back: '✓', color: NODES[from].color,
+		onArrive: () => {
+			store[box][to]++; renderNodes(); renderControls();
+			log(to === 'mia'
+				? { en: '📥 Stored. The propagation node can\'t read it: it is still encrypted for Mia, and only her address is on it.', de: '📥 Abgelegt. Der Propagation-Knoten kann sie nicht lesen: Sie ist weiterhin für Mia verschlüsselt, und nur ihre Adresse steht drauf.' }
+				: { en: '📥 Stored. The propagation node can\'t read it: it is still encrypted for you, and only your address is on it.', de: '📥 Abgelegt. Der Propagation-Knoten kann sie nicht lesen: Sie ist weiterhin für dich verschlüsselt, und nur deine Adresse steht drauf.' });
+		},
+		onBack: () => {
+			if (from === 'you') log({ en: '✓ Retchat shows one tick: handed over to a propagation node. Mia can pick it up whenever she is online.', de: '✓ Retchat zeigt einen Haken: bei einem Propagation-Knoten abgegeben. Mia kann sie abholen, sobald sie online ist.' });
+			else log({ en: '✓ Driftline shows “Sent”. Mia won\'t learn when you pick it up: with propagation there is no “Delivered”.', de: '✓ Driftline zeigt „Gesendet“. Mia erfährt nicht, wann du sie abholst: Bei Propagation gibt es kein „Zugestellt“.' });
+			afterStore();
+		},
+		onFail: () => log({ en: `💥 Didn't reach the propagation node. ${APP[from]} will try again.`, de: `💥 Hat den Propagation-Knoten nicht erreicht. ${APP[from]} versucht es nochmal.` }),
+	});
+}
+// After anything moved: whoever has mail waiting in the wrong mailbox needs a peer sync, the rest a pickup.
+function afterStore() {
+	if (store[otherBox(miaBox())].mia || store[otherBox('prop')].you) schedulePeerSync();
+	if (store[miaBox()].mia) scheduleMiaSync();
+	if (store.prop.you) youMailHint();
+}
+function youMailHint() {
+	if (!store.prop.you || NODES.you.offline) return;
+	log({
+		en: '💡 Your Retchat fetches mail by itself only every 6 hours (the NomadNet default). Click “📥 Retchat: sync” (in the real Retchat: menu → “Nachrichten synchronisieren”).',
+		de: '💡 Dein Retchat holt Post von selbst nur alle 6 Stunden ab (Standard von NomadNet). Klick auf „📥 Retchat: synchronisieren“ (im echten Retchat: Menü → „Nachrichten synchronisieren“).',
+	});
+}
+// Mailboxes never deliver by themselves: Driftline asks on start and then every 5 minutes.
+function scheduleMiaSync() {
+	if (miaSyncPlanned || !propOn || !store[miaBox()].mia || NODES.mia.offline) return;
+	miaSyncPlanned = true;
+	whenIdle(() => later(1500, () => {
+		miaSyncPlanned = false;
+		if (!propOn || !store[miaBox()].mia || NODES.mia.offline) return;
+		log({
+			en: '⏰ Mia didn\'t click anything: Driftline checks her mailbox by itself every 5 minutes (sped up here).',
+			de: '⏰ Mia hat nichts geklickt: Driftline schaut von selbst alle 5 Minuten in ihrem Briefkasten nach (hier im Zeitraffer).',
+		});
+		fetchMail('mia');
+	}));
+}
+function fetchMail(who) {
+	const box = boxOf(who);
+	if (!propOn || NODES[who].offline) return;
+	if (!paths[who][box]) {
+		return ask(who, box, () => fetchMail(who), () => log(who === 'mia'
+			? { en: '📭 Mia can\'t reach her mailbox right now. Driftline will try again later.', de: '📭 Mia erreicht ihren Briefkasten gerade nicht. Driftline versucht es später nochmal.' }
+			: { en: '📭 Your Retchat can\'t reach its mailbox right now.', de: '📭 Dein Retchat erreicht seinen Briefkasten gerade nicht.' }));
+	}
+	const count = store[box][who];
+	setFocus(box);
+	if (who === 'you') log({ en: `📥 Retchat: “Sync messages”. It asks ${NODES[box].name.en} for mail for your address.`, de: `📥 Retchat: „Nachrichten synchronisieren“. Er fragt bei ${NODES[box].name.de} nach Post für deine Adresse.` });
+	transfer(who, box, {
+		label: '📥', back: count ? '✉️' : '📭', color: NODES[who].color,
+		onArrive: () => {
+			if (count) { store[box][who] = 0; renderNodes(); renderControls(); }
+			const whose = who === 'mia' ? { en: 'Mia\'s', de: 'Mias' } : { en: 'your', de: 'deine' };
+			if (count) {
+				log({ en: `📮 ${NODES[box].name.en} finds ${count === 1 ? 'a message' : count + ' messages'} for ${whose.en} address and sends ${count === 1 ? 'it' : 'them'} over.`, de: `📮 ${NODES[box].name.de} findet ${count === 1 ? 'eine Nachricht' : count + ' Nachrichten'} für ${whose.de} Adresse und schickt sie rüber.` });
+			} else {
+				const elsewhere = store[otherBox(box)][who];
+				log(elsewhere
+					? { en: `📮 Nothing here yet. The message is still waiting at ${NODES[otherBox(box)].name.en}, which hasn't passed it on to its peer.`, de: `📮 Hier liegt noch nichts. Die Nachricht wartet noch bei ${NODES[otherBox(box)].name.de}, der sie noch nicht an seinen Peer weitergegeben hat.` }
+					: { en: '📮 Nothing stored here.', de: '📮 Hier liegt nichts bereit.' });
+			}
+		},
+		onBack: () => {
+			if (!count) return;
+			log(who === 'mia'
+				? { en: '🍕 Mia reads “Pizza tonight?”. You didn\'t have to be online at the same time. Your Retchat stays at ✓: with propagation the sender gets no ✓✓.', de: '🍕 Mia liest „Pizza heute Abend?“. Ihr musstet dafür nicht gleichzeitig online sein. Dein Retchat bleibt bei ✓: Bei Propagation bekommt der Absender kein ✓✓.' }
+				: { en: '💬 Your Retchat shows Mia\'s “Yes! 8 pm? 🍕”. Her Driftline stays at “Sent”.', de: '💬 Dein Retchat zeigt Mias „Ja! Um 20 Uhr? 🍕“. Ihr Driftline bleibt bei „Gesendet“.' });
+		},
+		onFail: () => log({ en: '💥 The pickup failed. Try again later.', de: '💥 Das Abholen hat nicht geklappt. Später nochmal versuchen.' }),
+	});
+}
+
+/* peering: propagation nodes that hear each other's announce within 4 hops become peers (LXMF autopeer) */
+function evaluatePeering(node, other) {
+	if (hidden(node) || hidden(other) || peerOf[node]) return;
+	const p = paths[node][other];
+	if (!p) {
+		log({
+			en: `🙉 ${NODES[node].name.en} doesn't hear ${NODES[other].name.en}'s announce at all: no route between them, so no peering.`,
+			de: `🙉 ${NODES[node].name.de} hört den Announce von ${NODES[other].name.de} gar nicht: Es gibt keinen Weg zwischen ihnen, also kein Peering.`,
+		});
+		return;
+	}
+	if (p.hops <= AUTOPEER_MAXDEPTH) {
+		peerOf[node] = true;
+		renderNodes(); renderControls(); if (selected === node) renderInfo();
+		log({
+			en: `🤝 ${NODES[node].name.en} heard the announce of ${NODES[other].name.en}, ${p.hops} hops away (at most ${AUTOPEER_MAXDEPTH}): it takes it on as a peer and will pass stored messages on to it.`,
+			de: `🤝 ${NODES[node].name.de} hat den Announce von ${NODES[other].name.de} gehört, ${p.hops} Hops entfernt (höchstens ${AUTOPEER_MAXDEPTH}): Er nimmt ihn als Peer und gibt gespeicherte Nachrichten an ihn weiter.`,
+		});
+		afterStore();
+	} else {
+		log({
+			en: `🙅 ${NODES[node].name.en} heard ${NODES[other].name.en}, but ${p.hops} hops away is too far: LXMF peers automatically only up to ${AUTOPEER_MAXDEPTH} hops. (An operator could add it by hand as a static peer.)`,
+			de: `🙅 ${NODES[node].name.de} hat ${NODES[other].name.de} gehört, aber ${p.hops} Hops sind zu weit: LXMF wird automatisch nur bis ${AUTOPEER_MAXDEPTH} Hops zum Peer. (Ein Betreiber könnte ihn von Hand als festen Peer eintragen.)`,
+		});
+	}
+}
+function schedulePeerSync() {
+	if (peerSyncPlanned || !propOn || !miaOwnBox) return;
+	peerSyncPlanned = true;
+	whenIdle(() => later(1500, () => { peerSyncPlanned = false; peerSync(); }));
+}
+function peerSync() {
+	if (!propOn || !miaOwnBox) return;
+	// messages for Mia at A go to B, messages for you at B go to A
+	const job = store.prop.mia ? { from: 'prop', to: 'prop2', who: 'mia' } : store.prop2.you ? { from: 'prop2', to: 'prop', who: 'you' } : null;
+	if (!job) return;
+	const A = nmOf(job.from), B = nmOf(job.to);
+	if (!peerOf[job.from]) {
+		log({
+			en: `⏸️ ${A.en} has a message for ${job.who === 'mia' ? 'Mia' : 'you'}, but ${B.en} is not its peer. So it stays there, and ${job.who === 'mia' ? 'Mia only asks at B' : 'your Retchat only asks at A'}. Let both mailboxes announce (📮A, 📮B) once they are close enough.`,
+			de: `⏸️ ${A.de} hat eine Nachricht für ${job.who === 'mia' ? 'Mia' : 'dich'}, aber ${B.de} ist nicht sein Peer. Also bleibt sie dort, und ${job.who === 'mia' ? 'Mia fragt nur bei B' : 'dein Retchat fragt nur bei A'}. Lass beide Briefkästen sich ankündigen (📮A, 📮B), sobald sie nah genug sind.`,
+		});
+		return;
+	}
+	if (!paths[job.from][job.to]) {
+		return ask(job.from, job.to, peerSync, () => log({
+			en: `⏸️ ${A.en} can't reach its peer ${B.en} right now. The sync waits until a line is repaired.`,
+			de: `⏸️ ${A.de} erreicht seinen Peer ${B.de} gerade nicht. Der Abgleich wartet, bis eine Leitung repariert ist.`,
+		}));
+	}
+	const count = store[job.from][job.who];
+	setFocus(job.to);
+	log({
+		en: `🔄 ${A.en} syncs with its peer ${B.en} (regularly, sped up here) and offers ${count === 1 ? 'a message' : count + ' messages'}.`,
+		de: `🔄 ${A.de} gleicht sich mit seinem Peer ${B.de} ab (regelmäßig, hier im Zeitraffer) und bietet ${count === 1 ? 'eine Nachricht' : count + ' Nachrichten'} an.`,
+	});
+	transfer(job.from, job.to, {
+		label: '✉️', back: '✓', color: NODES[job.from].color,
+		onArrive: () => {
+			store[job.to][job.who] += store[job.from][job.who];
+			store[job.from][job.who] = 0;
+			renderNodes(); renderControls();
+			log({
+				en: `📥 ${B.en} now has it too, still encrypted. (${A.en} keeps its copy until it expires.)`,
+				de: `📥 ${B.de} hat sie jetzt auch, weiterhin verschlüsselt. (${A.de} behält seine Kopie, bis sie abläuft.)`,
+			});
+		},
+		onBack: afterStore,
+		onFail: () => log({ en: '💥 The sync was interrupted. It will be tried again.', de: '💥 Der Abgleich wurde unterbrochen. Er wird nochmal versucht.' }),
+	});
+}
+const nmOf = (id) => ({ en: NODES[id].name.en, de: NODES[id].name.de });
+
+/* ---------- switches ---------- */
+function setOnline(id, on) {
+	NODES[id].offline = !on;
+	const pruned = !on && NODES[id].transport ? prune() : 0;
+	renderAll();
+	if (id === 'mia') {
+		if (!on) {
+			log({ en: '📴 Mia switches her phone off. The relays still remember her old path for a while.', de: '📴 Mia schaltet ihr Handy aus. Die Relais erinnern sich noch eine Weile an ihren alten Pfad.' });
+			if (pruned) log({ en: `🔁 She was relaying for others: ${pruned} path entries through her are gone.`, de: `🔁 Sie hat für andere weitergeleitet: ${pruned} Pfadeinträge über sie sind weg.` });
+			return;
+		}
+		log(propOn
+			? { en: '📶 Mia is back online. Driftline announces itself and asks her mailbox for mail.', de: '📶 Mia ist wieder online. Driftline kündigt sich an und fragt in ihrem Briefkasten nach Post.' }
+			: { en: '📶 Mia is back online and Driftline announces itself.', de: '📶 Mia ist wieder online, und Driftline kündigt sich an.' });
+		announce('mia', true);
+		if (propOn) whenIdle(() => fetchMail('mia'));
+	} else {
+		if (!on) {
+			log({ en: '📴 You close your laptop. The relays still remember your old path for a while.', de: '📴 Du klappst den Laptop zu. Die Relais erinnern sich noch eine Weile an deinen alten Pfad.' });
+			return;
+		}
+		log({ en: '💻 You\'re back. Retchat starts and announces itself.', de: '💻 Du bist wieder da. Retchat startet und kündigt sich an.' });
+		announce('you', true);
+		whenIdle(youMailHint);
+	}
+}
+function setTransport(on) {
+	NODES.mia.transport = on;
+	const pruned = on ? 0 : prune();
+	renderAll();
+	log(on
+		? { en: '🔁 Mia switches on transport (Sideband can do that, Driftline can\'t): her phone now relays announces and packets for others. New announces and requests will use her.', de: '🔁 Mia schaltet Transport ein (Sideband kann das, Driftline nicht): Ihr Handy leitet jetzt Announces und Pakete für andere weiter. Neue Announces und Anfragen nutzen sie.' }
+		: { en: `🔁 Mia stops relaying. ${pruned} path entries through her are forgotten.`, de: `🔁 Mia leitet nicht mehr weiter. ${pruned} Pfadeinträge über sie werden vergessen.` });
+}
+function setProp(on) {
+	propOn = on;
+	if (!on) {
+		store = emptyStore(); peerOf = { prop: false, prop2: false };
+		for (const id in paths) { delete paths[id].prop; delete paths[id].prop2; }
+		paths.prop = {}; paths.prop2 = {};
+		if (store[focus]) focus = null;
+		if (store[selected]) selected = null;
+		log({ en: '📮 Propagation node switched off. Messages for offline people now simply fail.', de: '📮 Propagation-Knoten ausgeschaltet. Nachrichten an Offline-Leute schlagen jetzt einfach fehl.' });
+	}
+	renderAll();
+	if (on) {
+		log({ en: '📮 The propagation node at the public hub is back. It keeps messages for people who are offline.', de: '📮 Der Propagation-Knoten am öffentlichen Hub ist wieder da. Er hebt Nachrichten für Leute auf, die offline sind.' });
+		announce('prop');
+		if (miaOwnBox) whenIdle(() => announce('prop2'));
+	}
+}
+function setMiaOwnBox(on) {
+	const moved = !on && (store.prop2.mia + store.prop2.you) > 0;
+	if (!on) {
+		store.prop.mia += store.prop2.mia; store.prop.you += store.prop2.you;
+		store.prop2 = { mia: 0, you: 0 }; peerOf = { prop: false, prop2: false };
+		for (const id in paths) delete paths[id].prop2;
+		paths.prop2 = {};
+		if (focus === 'prop2') focus = null;
+		if (selected === 'prop2') selected = null;
+	}
+	miaOwnBox = on;
+	renderAll();
+	if (!on) {
+		log(moved
+			? { en: '📮 Mia uses mailbox A again, the same one as you. (Whatever was waiting at B moves to A in the game, to keep things simple.)', de: '📮 Mia nutzt wieder Briefkasten A, denselben wie du. (Was bei B lag, legt das Spiel der Einfachheit halber zu A.)' }
+			: { en: '📮 Mia uses mailbox A again, the same one as you.', de: '📮 Mia nutzt wieder Briefkasten A, denselben wie du.' });
+		afterStore();
+		return;
+	}
+	log({
+		en: '📮 Mia sets her own propagation node B (at the village relay) in Driftline. You keep A. Both announce: if they hear each other within 4 hops, they become peers on their own.',
+		de: '📮 Mia stellt in Driftline ihren eigenen Propagation-Knoten B ein (am Dorf-Relais). Du behältst A. Beide kündigen sich an: Hören sie sich innerhalb von 4 Hops, werden sie von selbst Peers.',
+	});
+	announce('prop2');
+	whenIdle(() => announce('prop'));
+}
+function toggleEdge(e) {
+	e.broken = !e.broken;
+	if (e.broken) {
+		const dead = prune();
+		log({
+			en: `✂️ Line ${NODES[e.a].name.en} – ${NODES[e.b].name.en} is cut. ${dead === 1 ? '1 path entry over it is' : dead + ' path entries over it are'} forgotten.`,
+			de: `✂️ Leitung ${NODES[e.a].name.de} – ${NODES[e.b].name.de} ist durchtrennt. ${dead === 1 ? '1 Pfadeintrag darüber wird' : dead + ' Pfadeinträge darüber werden'} vergessen.`,
+		});
+	} else {
+		log({ en: `🔧 Line ${NODES[e.a].name.en} – ${NODES[e.b].name.en} repaired.`, de: `🔧 Leitung ${NODES[e.a].name.de} – ${NODES[e.b].name.de} repariert.` });
+		schedulePeerSync(); scheduleMiaSync();
+	}
+	renderEdges(); renderPaths(); renderNodes(); renderInfo();
+}
+function repairAll() {
+	const n = EDGES.filter((e) => e.broken).length;
+	if (!n) return;
+	for (const e of EDGES) e.broken = false;
+	log({ en: `🔧 All ${n} cut lines repaired.`, de: `🔧 Alle ${n} durchtrennten Leitungen repariert.` });
+	schedulePeerSync(); scheduleMiaSync();
+	renderEdges(); renderPaths(); renderNodes(); renderInfo();
+}
+
+/* ---------- controls ---------- */
+const act = (fn) => () => { if (!busy()) { fn(); updateButtons(); } };
+function buildControls() {
+	const ab = document.getElementById('announceBtns'), sb = document.getElementById('sendBtns'), rb = document.getElementById('recvBtns'), fb = document.getElementById('focusBtns');
+	for (const d of ['mia', 'madpico', 'kulu', 'you', 'prop', 'prop2']) {
+		const b = document.createElement('button');
+		b.type = 'button'; b.className = 'btn'; b.dataset.announce = d;
+		b.addEventListener('click', act(() => announce(d)));
+		ab.append(b);
+		const f = document.createElement('button');
+		f.type = 'button'; f.className = 'btn'; f.dataset.focus = d;
+		f.addEventListener('click', () => setFocus(focus === d ? null : d));
+		fb.append(f);
+	}
+	for (const key of Object.keys(SENDS)) {
+		const [from, to] = key.split('>');
+		const b = document.createElement('button');
+		b.type = 'button'; b.className = 'btn'; b.dataset.send = key;
+		b.addEventListener('click', act(() => send(from, to)));
+		(from === 'you' ? sb : rb).append(b);
+	}
+	document.getElementById('youToggle').addEventListener('click', act(() => setOnline('you', !!NODES.you.offline)));
+	document.getElementById('miaToggle').addEventListener('click', act(() => setOnline('mia', !!NODES.mia.offline)));
+	document.getElementById('transportToggle').addEventListener('click', act(() => setTransport(!NODES.mia.transport)));
+	document.getElementById('propToggle').addEventListener('click', act(() => setProp(!propOn)));
+	document.getElementById('ownBoxToggle').addEventListener('click', act(() => setMiaOwnBox(!miaOwnBox)));
+	document.getElementById('syncBtn').addEventListener('click', act(() => fetchMail('you')));
+	document.getElementById('repairAll').addEventListener('click', repairAll);
+	document.getElementById('resetMesh').addEventListener('click', resetMesh);
+	const sp = document.getElementById('speed');
+	sp.addEventListener('input', () => { speed = SPEEDS[+sp.value]; document.getElementById('speedTxt').textContent = String(speed).replace('.', lang === 'de' ? ',' : '.') + '×'; });
+}
+const shortName = (d) => d === 'you' ? (lang === 'de' ? 'Du' : 'You') : d === 'prop' ? '📮A' : d === 'prop2' ? '📮B' : first(d, lang);
+function renderControls() {
+	const de = lang === 'de';
+	for (const b of document.querySelectorAll('[data-announce]')) {
+		const d = b.dataset.announce;
+		b.innerHTML = `<span class="dot" style="background:${NODES[d].color}"></span>${esc(shortName(d))}`;
+		b.hidden = hidden(d);
+		if (store[d]) b.title = N(d);
+	}
+	for (const b of document.querySelectorAll('[data-send]')) {
+		const [from, to] = b.dataset.send.split('>');
+		const s = SENDS[b.dataset.send];
+		b.innerHTML = from === 'you' ? `${s.go} ${de ? 'an' : 'to'} ${esc(first(to, lang))}` : `${s.go} ${de ? 'von' : 'from'} ${esc(first(from, lang))}`;
+	}
+	const set = (id, html, on) => {
+		const b = document.getElementById(id);
+		b.innerHTML = html;
+		if (on !== undefined) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); }
+	};
+	set('youToggle', de ? '📴 Du offline' : '📴 You offline', NODES.you.offline);
+	set('miaToggle', de ? '📴 Mia offline' : '📴 Mia offline', NODES.mia.offline);
+	set('transportToggle', de ? '🔁 Mia als Transport' : '🔁 Mia as transport', NODES.mia.transport);
+	set('propToggle', de ? '📮 Propagation' : '📮 Propagation', propOn);
+	set('ownBoxToggle', de ? '📮B Mias eigener' : '📮B Mia\'s own', miaOwnBox);
+	set('syncBtn', de ? '📥 Retchat: synchronisieren' : '📥 Retchat: sync');
+	document.getElementById('syncBtn').hidden = !propOn;
+	document.getElementById('ownBoxToggle').hidden = !propOn;
+	const line = (b) => `📮${b === 'prop' ? 'A' : 'B'}${peerOf[b] ? '🤝' : ''}: <b>${store[b].mia}</b> ${de ? 'für Mia' : 'for Mia'} · <b>${store[b].you}</b> ${de ? 'für dich' : 'for you'}`;
+	document.getElementById('mailStatus').innerHTML = propOn ? line('prop') + (miaOwnBox ? '<br>' + line('prop2') : '') : '';
+	renderFocusBtns();
+}
+function renderFocusBtns() {
+	for (const b of document.querySelectorAll('[data-focus]')) {
+		const d = b.dataset.focus;
+		b.innerHTML = `<span class="dot" style="background:${NODES[d].color}"></span>${esc(shortName(d))}`;
+		b.hidden = hidden(d);
+		b.classList.toggle('on', focus === d);
+	}
+}
+function updateButtons() {
+	const b = busy();
+	for (const el of document.querySelectorAll('[data-announce],[data-send],#youToggle,#miaToggle,#transportToggle,#propToggle,#ownBoxToggle,#syncBtn')) el.disabled = b;
+	if (NODES.you.offline) for (const el of document.querySelectorAll('[data-announce=you],[data-send^="you>"],#syncBtn')) el.disabled = true;
+	if (NODES.mia.offline) for (const el of document.querySelectorAll('[data-announce=mia],[data-send="mia>you"]')) el.disabled = true;
+}
+function renderAll() {
+	if (!paths) return;
+	renderEdges(); renderPaths(); renderNodes(); renderInfo(); renderControls(); renderLog(); updateButtons();
+	document.getElementById('speedTxt').textContent = String(speed).replace('.', lang === 'de' ? ',' : '.') + '×';
+}
+
+/* ---------- animation loop ---------- */
+function tick(now) {
+	for (let i = timers.length - 1; i >= 0; i--) {
+		if (now >= timers[i].at) { const t = timers.splice(i, 1)[0]; t.fn(); }
+	}
+	for (let i = flights.length - 1; i >= 0; i--) {
+		const f = flights[i];
+		const k = Math.min(1, (now - f.t0) / f.dur);
+		if (f.ripple) {
+			f.ripple.setAttribute('r', 26 + 40 * k);
+			f.ripple.setAttribute('opacity', 1 - k);
+			if (k >= 1) { f.ripple.remove(); flights.splice(i, 1); }
+			continue;
+		}
+		const A = NODES[f.from], B = NODES[f.to];
+		const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+		f.g.setAttribute('transform', `translate(${A.x + (B.x - A.x) * e},${A.y + (B.y - A.y) * e})`);
+		if (k >= 1) {
+			f.g.remove(); flights.splice(i, 1);
+			if (f.onArrive) f.onArrive(f.edge.broken);
+		}
+	}
+	const b = busy();
+	if (b !== wasBusy) { wasBusy = b; updateButtons(); }
+	if (!b && idleHooks.length) { const hooks = idleHooks; idleHooks = []; hooks.forEach((fn) => fn()); }
+	requestAnimationFrame(tick);
+}
+
+/* ---------- start ---------- */
+buildMesh();
+buildControls();
+resetMesh();
+const urlLang = new URLSearchParams(location.search).get('lang');
+let stored = null; try { stored = localStorage.getItem('lang'); } catch (e) {}
+setLang(urlLang || stored || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reticulum, explained with dots and lines</title>
+<meta name="description" content="A playful, interactive introduction to the Reticulum network – in English and German.">
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: #fbf7f0; --card: #ffffff; --soft: #f4eee4; --ink: #22303c; --dim: #5d6b78; --line: #e4d9c8;
+	--teal: #2a9d8f; --orange: #e98a3a; --pink: #e05f86; --blue: #3d7dd8; --yellow: #e9b53b; --violet: #8a6fdf; --red: #d64545;
+	--shadow: 0 1px 2px rgba(60, 40, 10, .06), 0 6px 24px rgba(60, 40, 10, .06);
+}
+@media (prefers-color-scheme: dark) {
+	:root { --bg: #151a20; --card: #1e252d; --soft: #252d37; --ink: #e8eef3; --dim: #a3b0bc; --line: #333d49; --shadow: none; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+html.de body [lang="en"], html.en body [lang="de"] { display: none !important; }
+a { color: var(--blue); }
+code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; }
+header.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1.2rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .brand { font-weight: 700; text-decoration: none; color: var(--ink); }
+header.top nav { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
+header.top nav a { color: var(--dim); text-decoration: none; }
+header.top nav a:hover { color: var(--ink); }
+@media (max-width: 700px) { header.top nav { display: none; } }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+.lang button { border: 0; margin: 0; padding: .3rem .75rem; background: transparent; color: var(--dim); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+main { max-width: 62rem; margin: auto; padding: 0 1.2rem 5rem; }
+section { margin: 4.5rem 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin: 0 0 1rem; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.2; margin: 0 0 .8rem; letter-spacing: -.01em; }
+h2 .num { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; margin-right: .5rem; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 1.1rem; vertical-align: .2rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .4rem; }
+p.lead { font-size: 1.2rem; color: var(--dim); max-width: 44rem; }
+.dim { color: var(--dim); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem; box-shadow: var(--shadow); }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+.special .grid { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
+.btn { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1rem; margin: .25rem .3rem .25rem 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; cursor: pointer; transition: transform .1s, border-color .15s; }
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn .dot { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; }
+.note { font-size: .9rem; color: var(--dim); }
+.callout { border-left: 4px solid var(--yellow); background: var(--soft); padding: .8rem 1rem; border-radius: 0 .6rem .6rem 0; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem; align-items: center; margin-top: 3rem; }
+.hero svg { width: 100%; height: auto; }
+.hero .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
+.chip { padding: .3rem .8rem; border-radius: 999px; background: var(--soft); font-size: .9rem; }
+.hero-line { stroke: var(--line); stroke-width: 3; }
+.hero-pulse { fill: var(--pink); }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero svg { max-width: 22rem; margin: auto; } }
+
+/* identity */
+.machine { display: grid; gap: 1rem; }
+.keygrid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+.keygrid button { padding: .3rem 0; border: 0; border-radius: .3rem; font: 600 .78rem ui-monospace, Menlo, Consolas, monospace; color: var(--ink); cursor: pointer; transition: transform .1s; }
+.keygrid button.enc { background: color-mix(in srgb, var(--teal) 22%, var(--card)); }
+.keygrid button.sig { background: color-mix(in srgb, var(--orange) 22%, var(--card)); }
+.keygrid button:hover { transform: scale(1.15); outline: 2px solid var(--ink); }
+.keygrid button.bump { animation: bump .4s; }
+@keyframes bump { 50% { transform: scale(1.35); } }
+@media (max-width: 640px) { .keygrid { grid-template-columns: repeat(8, 1fr); } }
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .85rem; color: var(--dim); }
+.legend i { display: inline-block; width: .9rem; height: .9rem; border-radius: .2rem; vertical-align: -.1rem; margin-right: .3rem; }
+.grinder { text-align: center; font-weight: 700; color: var(--dim); letter-spacing: .05em; }
+.grinder span { display: inline-block; padding: .2rem .8rem; border: 2px dashed var(--line); border-radius: 999px; }
+.addr { display: grid; grid-template-columns: 13rem 1fr; gap: .2rem 1rem; align-items: baseline; padding: .7rem 0; border-top: 1px solid var(--line); }
+.addr .k { font-weight: 600; }
+.addr .k small { display: block; font-weight: 400; color: var(--dim); }
+.addr code { font-size: 1rem; word-break: break-all; letter-spacing: .02em; }
+.addr code .chg { background: color-mix(in srgb, var(--yellow) 45%, transparent); border-radius: 2px; }
+.addr input { font: inherit; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--soft); color: var(--ink); width: 100%; max-width: 13rem; }
+@media (max-width: 640px) { .addr { grid-template-columns: 1fr; } }
+#diffnote { min-height: 1.6em; margin: 0; font-weight: 600; }
+
+/* mesh */
+.mesh-wrap { display: grid; grid-template-columns: 1fr 17rem; gap: 1rem; align-items: start; }
+.mesh-wrap > * { min-width: 0; }
+.mesh-left { display: flex; flex-direction: column; gap: 1rem; }
+@media (max-width: 900px) { .mesh-wrap { grid-template-columns: 1fr; } }
+.mesh-card { padding: .6rem; }
+#mesh { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
+.edge .vis { stroke-width: 4; stroke-linecap: round; transition: stroke .2s; }
+.edge.wifi .vis { stroke: var(--blue); opacity: .55; }
+.edge.tcp .vis { stroke: var(--dim); opacity: .55; }
+.edge.lora .vis { stroke: var(--orange); stroke-dasharray: 2 9; stroke-width: 5; opacity: .85; }
+.edge .hit { stroke: transparent; stroke-width: 22; cursor: pointer; }
+.edge:hover .vis { opacity: 1; stroke-width: 6; }
+.edge.broken .vis { stroke: var(--red); stroke-dasharray: 6 8; opacity: .8; }
+.edge .cut { font-size: 18px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.edge.broken .cut { opacity: 1; }
+.node { cursor: pointer; }
+.node circle.body { fill: var(--card); stroke: var(--ink); stroke-width: 2; transition: stroke-width .2s; }
+.node.relay circle.body { stroke: var(--dim); stroke-dasharray: 4 3; }
+.node.sel circle.body { stroke-width: 4; stroke: var(--yellow); stroke-dasharray: none; }
+.node.ping circle.body { animation: ping .5s; }
+@keyframes ping { 40% { r: 30px; } }
+.node.offline { opacity: .4; }
+.node .zz { font-size: 16px; pointer-events: none; }
+.node .icon { font-size: 22px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node.relay .icon { font-size: 18px; }
+.node .label { font-size: 13px; text-anchor: middle; fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.node.relay .label { font-weight: 400; fill: var(--dim); }
+.badge text { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.fx text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.side { display: flex; flex-direction: column; gap: 1rem; }
+.side .card { padding: 1rem; }
+.controls h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: .6rem 0 .2rem; }
+.controls h3:first-child { margin-top: 0; }
+#log { list-style: none; margin: 0; padding: 0; font-size: .9rem; max-height: 19rem; overflow: auto; }
+#log li { padding: .45rem 0; border-bottom: 1px dashed var(--line); }
+#log li:first-child { font-weight: 600; }
+#log li:not(:first-child) { color: var(--dim); }
+#nodeinfo { font-size: .9rem; }
+#nodeinfo table { width: 100%; border-collapse: collapse; margin-top: .4rem; }
+#nodeinfo td { padding: .25rem .2rem; border-top: 1px solid var(--line); vertical-align: top; }
+.swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem; }
+#g-paths, #g-fx { pointer-events: none; }
+@media (max-width: 640px) {
+	.mesh-card { overflow-x: auto; }
+	#mesh { min-width: 560px; }
+	.node .label { font-size: 15px; }
+}
+.maplegend { display: flex; flex-wrap: wrap; gap: 1.2rem; padding: .4rem .6rem 0; font-size: .85rem; color: var(--dim); }
+.maplegend svg { vertical-align: middle; margin-right: .3rem; }
+
+/* envelope */
+.envelope { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+@media (max-width: 760px) { .envelope { grid-template-columns: 1fr; } }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: .2rem; background: var(--soft); margin-bottom: 1rem; }
+.tabs button { border: 0; padding: .45rem 1rem; border-radius: 999px; background: transparent; color: var(--dim); font: inherit; font-size: .95rem; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.packet { border-radius: .8rem; border: 2px solid var(--line); overflow: hidden; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88rem; }
+.packet .row { display: grid; grid-template-columns: 6.5rem 1fr; border-top: 1px solid var(--line); }
+.packet .row:first-child { border-top: 0; }
+.packet .row > * { padding: .55rem .7rem; }
+.packet .row b { background: var(--soft); font-weight: 600; }
+.packet .row span { word-break: break-all; }
+.packet .locked { color: var(--dim); letter-spacing: .05em; }
+.packet .open { font-family: system-ui, sans-serif; font-size: 1rem; }
+.packet.flip { animation: flip .45s; }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+
+/* speed */
+.speed input[type=range] { width: 100%; accent-color: var(--orange); }
+.speed .big { font-size: 2rem; font-weight: 800; }
+.speed table { width: 100%; border-collapse: collapse; margin-top: .8rem; }
+.speed td { padding: .5rem .3rem; border-top: 1px solid var(--line); }
+.speed td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+.presets { display: flex; flex-wrap: wrap; gap: .2rem; margin: .6rem 0; }
+.presets .btn { font-size: .85rem; padding: .35rem .8rem; }
+#speedQuip { min-height: 1.6em; font-weight: 600; }
+
+/* special */
+.special .card h3 { display: flex; gap: .6rem; align-items: center; }
+.special .card h3 .e { font-size: 1.6rem; }
+.special .card p { margin: .2rem 0 0; color: var(--dim); font-size: .95rem; }
+
+/* cake */
+.cake { display: grid; gap: .4rem; max-width: 40rem; margin: 1.5rem auto; }
+.cake div { padding: .7rem 1rem; border-radius: .7rem; text-align: center; font-weight: 600; }
+.cake small { display: block; font-weight: 400; opacity: .85; }
+.cake .l1 { background: color-mix(in srgb, var(--pink) 25%, var(--card)); }
+.cake .l2 { background: color-mix(in srgb, var(--violet) 25%, var(--card)); margin: 0 1.2rem; }
+.cake .l3 { background: color-mix(in srgb, var(--teal) 25%, var(--card)); margin: 0 2.4rem; }
+.cake .l4 { background: color-mix(in srgb, var(--orange) 25%, var(--card)); margin: 0 3.6rem; }
+@media (max-width: 560px) { .cake .l2, .cake .l3, .cake .l4 { margin: 0; } }
+.projects .card { display: flex; flex-direction: column; gap: .4rem; }
+.projects .card .e { font-size: 2.2rem; line-height: 1; }
+.projects .card p { margin: 0; color: var(--dim); font-size: .95rem; flex: 1; }
+.projects .card .role { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--teal); font-weight: 700; }
+
+/* glossary & steps */
+details { border-top: 1px solid var(--line); padding: .7rem 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details p { margin: .4rem 0 0; color: var(--dim); }
+.steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: .8rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; gap: .8rem; align-items: start; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; }
+footer { border-top: 1px solid var(--line); padding: 2rem 1.2rem 3rem; text-align: center; color: var(--dim); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	.node.ping circle.body, .keygrid button.bump, .packet.flip { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+	<a class="brand" href="#">🕸️ Reticulum</a>
+	<nav>
+		<a href="#identity"><span lang="en">Keys</span><span lang="de">Schlüssel</span></a>
+		<a href="#mesh-section"><span lang="en">Play</span><span lang="de">Spielen</span></a>
+		<a href="#envelope"><span lang="en">Privacy</span><span lang="de">Privatsphäre</span></a>
+		<a href="#special"><span lang="en">Why special?</span><span lang="de">Was ist besonders?</span></a>
+		<a href="#projects"><span lang="en">Projects</span><span lang="de">Projekte</span></a>
+		<a href="reticulum-game.html">🎮 <span lang="en">Full game</span><span lang="de">Großes Spiel</span></a>
+	</nav>
+	<div class="lang" role="group" aria-label="Language / Sprache">
+		<button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+		<button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+	</div>
+</header>
+
+<main>
+
+<!-- HERO -->
+<section class="hero">
+	<div>
+		<h1>
+			<span lang="en">Reticulum, explained with dots and lines</span>
+			<span lang="de">Reticulum, erklärt mit Punkten und Strichen</span>
+		</h1>
+		<p class="lead" lang="en">Imagine a network that needs no internet provider, no servers, no accounts and no phone number. It runs over radio, Wi-Fi, cables and the internet, all at once, and it encrypts everything by default. That's <b>Reticulum</b>. This page shows you how it works, and you get to press the buttons.</p>
+		<p class="lead" lang="de">Stell dir ein Netz vor, das keinen Internetanbieter braucht, keine Server, keine Konten und keine Telefonnummer. Es läuft über Funk, WLAN, Kabel und das Internet, alles gleichzeitig, und verschlüsselt von sich aus alles. Das ist <b>Reticulum</b>. Diese Seite zeigt dir, wie es funktioniert, und du darfst selbst auf die Knöpfe drücken.</p>
+		<div class="chips">
+			<span class="chip">🔑 <span lang="en">You are your key</span><span lang="de">Du bist dein Schlüssel</span></span>
+			<span class="chip">📣 <span lang="en">Announce & find</span><span lang="de">Ankündigen & finden</span></span>
+			<span class="chip">✉️ <span lang="en">Sealed envelopes</span><span lang="de">Versiegelte Umschläge</span></span>
+			<span class="chip">🐌 <span lang="en">Slow is fine</span><span lang="de">Langsam ist okay</span></span>
+		</div>
+	</div>
+	<svg viewBox="0 0 300 240" aria-hidden="true">
+		<g id="heroLines"></g>
+		<g id="heroDots"></g>
+		<circle class="hero-pulse" r="6"><animateMotion dur="4s" repeatCount="indefinite" path="M40,120 L110,50 L200,70 L260,140"/></circle>
+		<circle r="5" fill="var(--teal)"><animateMotion dur="5.5s" repeatCount="indefinite" path="M260,140 L180,190 L90,180 L40,120"/></circle>
+		<circle r="5" fill="var(--orange)"><animateMotion dur="3.3s" repeatCount="indefinite" path="M110,50 L180,190 L200,70"/></circle>
+	</svg>
+</section>
+
+<!-- 0: the idea -->
+<section>
+	<div class="card callout">
+		<p lang="en" style="margin:0"><b>The idea in one breath:</b> every device makes up its own address from a key. To be found, it shouts “here I am!” (an <i>announce</i>). Every helper on the way remembers <i>from which direction</i> the shout came. Messages then simply follow the shouts back, step by step, sealed so that only the recipient can open them.</p>
+		<p lang="de" style="margin:0"><b>Die Idee in einem Atemzug:</b> Jedes Gerät denkt sich seine Adresse selbst aus, aus einem Schlüssel. Um gefunden zu werden, ruft es „Hier bin ich!“ (ein <i>Announce</i>). Jeder Helfer unterwegs merkt sich, <i>aus welcher Richtung</i> der Ruf kam. Nachrichten folgen dann einfach den Rufen zurück, Schritt für Schritt, versiegelt, sodass nur der Empfänger sie öffnen kann.</p>
+	</div>
+</section>
+
+<!-- 1: identity -->
+<section id="identity">
+	<h2><span class="num">1</span><span lang="en">You are your key</span><span lang="de">Du bist dein Schlüssel</span></h2>
+	<p lang="en">On the internet, someone hands you an address: your provider gives you an IP, a company gives you an e-mail address or an account. In Reticulum <b>nobody hands out anything</b>. Your device rolls a pair of keys, and your address is simply a fingerprint of the public key. Go ahead, roll one:</p>
+	<p lang="de">Im Internet bekommst du eine Adresse zugeteilt: dein Anbieter gibt dir eine IP, eine Firma gibt dir eine E-Mail-Adresse oder ein Konto. In Reticulum <b>teilt niemand etwas zu</b>. Dein Gerät würfelt ein Schlüsselpaar, und deine Adresse ist einfach ein Fingerabdruck des öffentlichen Schlüssels. Los, würfel dir einen:</p>
+
+	<div class="card machine">
+		<div>
+			<button type="button" class="btn primary" id="roll">🎲 <span lang="en">Roll a new identity</span><span lang="de">Neue Identität würfeln</span></button>
+		</div>
+		<div>
+			<div style="font-weight:600;margin-bottom:.4rem">
+				<span lang="en">Public key, 64 bytes. Click any byte to change it!</span>
+				<span lang="de">Öffentlicher Schlüssel, 64 Bytes. Klick auf ein Byte, um es zu ändern!</span>
+			</div>
+			<div class="keygrid" id="keygrid"></div>
+			<div class="legend" style="margin-top:.5rem">
+				<span><i style="background:color-mix(in srgb,var(--teal) 40%,var(--card))"></i><span lang="en">encryption half (X25519)</span><span lang="de">Verschlüsselungs-Hälfte (X25519)</span></span>
+				<span><i style="background:color-mix(in srgb,var(--orange) 40%,var(--card))"></i><span lang="en">signature half (Ed25519)</span><span lang="de">Signatur-Hälfte (Ed25519)</span></span>
+			</div>
+		</div>
+		<div class="grinder"><span>⬇ SHA-256 ⬇</span></div>
+		<div>
+			<div class="addr">
+				<div class="k"><span lang="en">Identity hash</span><span lang="de">Identitäts-Hash</span><small lang="en">who you are</small><small lang="de">wer du bist</small></div>
+				<code id="a-id"></code>
+			</div>
+			<div class="addr">
+				<div class="k">lxmf.delivery<small lang="en">your chat address in Retchat &amp; Driftline</small><small lang="de">deine Chat-Adresse in Retchat &amp; Driftline</small></div>
+				<code id="a-lxmf"></code>
+			</div>
+			<div class="addr">
+				<div class="k">nomadnetwork.node<small lang="en">a page node like madpico or kulupulipu</small><small lang="de">ein Seiten-Knoten wie madpico oder kulupulipu</small></div>
+				<code id="a-nomad"></code>
+			</div>
+			<div class="addr">
+				<div class="k"><input id="customName" value="tictactoe.board" aria-label="name" spellcheck="false"><small lang="en">type your own app name</small><small lang="de">eigenen App-Namen eintippen</small></div>
+				<code id="a-custom"></code>
+			</div>
+		</div>
+		<p id="diffnote" aria-live="polite"></p>
+	</div>
+
+	<div class="grid two" style="margin-top:1rem">
+		<div>
+			<h3 lang="en">What just happened?</h3><h3 lang="de">Was ist gerade passiert?</h3>
+			<p class="dim" lang="en">Reticulum takes the app name (like <code>lxmf.delivery</code>) and your identity, runs them through SHA-256 and keeps the first 16 bytes. That's the address. One identity can have many addresses, one per app.</p>
+			<p class="dim" lang="de">Reticulum nimmt den App-Namen (etwa <code>lxmf.delivery</code>) und deine Identität, schickt beides durch SHA-256 und behält die ersten 16 Bytes. Das ist die Adresse. Eine Identität kann viele Adressen haben, eine pro App.</p>
+		</div>
+		<div>
+			<h3 lang="en">Why can't anyone steal it?</h3><h3 lang="de">Warum kann sie niemand klauen?</h3>
+			<p class="dim" lang="en">Change one single byte and the whole address changes. To speak <i>as</i> an address, you need the secret key that belongs to it, and that never leaves the device. No registry, no password reset, no admin who could take it away.</p>
+			<p class="dim" lang="de">Ändere ein einziges Byte, und die ganze Adresse ändert sich. Um <i>als</i> eine Adresse zu sprechen, braucht man den geheimen Schlüssel dazu, und der verlässt das Gerät nie. Kein Register, kein Passwort-Reset, kein Admin, der sie wegnehmen könnte.</p>
+		</div>
+	</div>
+	<p class="note" lang="en">On this page the “key” is just 64 random bytes. A real identity is an X25519 + Ed25519 key pair with a secret half. The hashing, though, is exactly what Reticulum does, so these are real-looking addresses.</p>
+	<p class="note" lang="de">Auf dieser Seite ist der „Schlüssel“ nur 64 Zufallsbytes. Eine echte Identität ist ein Schlüsselpaar aus X25519 + Ed25519 mit einer geheimen Hälfte. Das Hashen läuft aber genau wie in Reticulum, die Adressen sehen also echt aus.</p>
+</section>
+
+<!-- 2: mesh playground -->
+<section id="mesh-section">
+	<h2><span class="num">2</span><span lang="en">Shout, listen, remember</span><span lang="de">Rufen, hören, merken</span></h2>
+	<p lang="en">There is no map of the network and no central phone book. Instead, a destination sends an <b>announce</b>: “This is my address, here's my public key, signed by me.” Helpers (<i>transport nodes</i>) pass it on and each one notes down just two things: <b>which neighbour</b> they heard it from, and <b>how many hops</b> away it is. Nobody knows the whole route, and nobody needs to.</p>
+	<p lang="de">Es gibt keine Karte des Netzes und kein zentrales Telefonbuch. Stattdessen schickt ein Ziel einen <b>Announce</b>: „Das ist meine Adresse, hier mein öffentlicher Schlüssel, von mir unterschrieben.“ Helfer (<i>Transport-Knoten</i>) geben ihn weiter und notieren sich nur zwei Dinge: <b>von welchem Nachbarn</b> sie ihn gehört haben, und <b>wie viele Hops</b> entfernt das Ziel ist. Niemand kennt den ganzen Weg, und niemand muss ihn kennen.</p>
+
+	<div class="mesh-wrap">
+		<div class="mesh-left">
+		<div class="card mesh-card">
+			<svg id="mesh" viewBox="0 0 820 500" role="img" aria-label="Reticulum mesh playground">
+				<g id="g-edges"></g><g id="g-paths"></g><g id="g-nodes"></g><g id="g-fx" class="fx"></g>
+			</svg>
+			<div class="maplegend">
+				<span><svg width="30" height="8"><line x1="2" y1="4" x2="28" y2="4" stroke="var(--blue)" stroke-width="4" opacity=".6" stroke-linecap="round"/></svg>Wi-Fi</span>
+				<span><svg width="30" height="8"><line x1="2" y1="4" x2="28" y2="4" stroke="var(--orange)" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/></svg><span lang="en">LoRa radio (slow)</span><span lang="de">LoRa-Funk (langsam)</span></span>
+				<span><svg width="30" height="8"><line x1="2" y1="4" x2="28" y2="4" stroke="var(--dim)" stroke-width="4" opacity=".6" stroke-linecap="round"/></svg><span lang="en">TCP over the internet</span><span lang="de">TCP übers Internet</span></span>
+				<span>✂️ <span lang="en">click a line to cut it</span><span lang="de">Linie anklicken zum Durchschneiden</span></span>
+			</div>
+		</div>
+		<div class="card" id="nodeinfo"></div>
+		</div>
+		<div class="side">
+			<div class="card controls">
+				<h3><span lang="en">1 · Let someone announce</span><span lang="de">1 · Jemanden ankündigen lassen</span></h3>
+				<div id="announceBtns"></div>
+				<h3><span lang="en">2 · Send from your Retchat</span><span lang="de">2 · Aus deinem Retchat senden</span></h3>
+				<div id="sendBtns"></div>
+				<h3><span lang="en">… or receive</span><span lang="de">… oder empfangen</span></h3>
+				<div id="recvBtns"></div>
+				<h3><span lang="en">3 · Break things</span><span lang="de">3 · Kaputt machen</span></h3>
+				<p class="note" style="margin:.2rem 0" lang="en">Cut a line on the map, then send again. Click it again to repair.</p>
+				<p class="note" style="margin:.2rem 0" lang="de">Schneide eine Linie auf der Karte durch und sende nochmal. Nochmal klicken repariert sie.</p>
+				<button type="button" class="btn" id="resetMesh">↺ <span lang="en">Start over</span><span lang="de">Neu anfangen</span></button>
+				<h3><span lang="en">4 · Mailbox (optional)</span><span lang="de">4 · Briefkasten (optional)</span></h3>
+				<button type="button" class="btn" id="propToggle" aria-pressed="false"></button>
+				<div id="propCtl" hidden>
+					<button type="button" class="btn" id="miaToggle"></button>
+				</div>
+			</div>
+			<div class="card">
+				<ul id="log" aria-live="polite"></ul>
+			</div>
+		</div>
+	</div>
+
+	<p class="note" style="margin-top:.8rem">🎮 <a href="reticulum-game.html"><span lang="en">Play the full version on one screen</span><span lang="de">Die große Version auf einem Bildschirm spielen</span></a>: <span lang="en">switch yourself off, let Mia write to you, make Mia a transport node, sync your mailbox.</span><span lang="de">dich selbst ausschalten, Mia dir schreiben lassen, Mia zum Transport-Knoten machen, deinen Briefkasten synchronisieren.</span></p>
+
+	<div class="grid" style="margin-top:1.5rem">
+		<div>
+			<h3 lang="en">Only the next step</h3><h3 lang="de">Nur der nächste Schritt</h3>
+			<p class="dim" lang="en">Click on a dot to look into its head. A transport node only knows “for Mia, hand it to the Club hub”. That keeps the tables tiny and makes the network grow without any central planning.</p>
+			<p class="dim" lang="de">Klick auf einen Punkt, um ihm in den Kopf zu schauen. Ein Transport-Knoten weiß nur: „Für Mia, gib es an den Vereins-Hub.“ Das hält die Tabellen winzig und lässt das Netz ohne zentrale Planung wachsen.</p>
+		</div>
+		<div>
+			<h3 lang="en">Asking around</h3><h3 lang="de">Herumfragen</h3>
+			<p class="dim" lang="en">If you don't know a way yet, your device sends a <b>path request</b> ❓ into the network. When it reaches the destination (or a node that knows the way), an answer comes back and the path is set up.</p>
+			<p class="dim" lang="de">Wenn du noch keinen Weg kennst, schickt dein Gerät eine <b>Pfadanfrage</b> ❓ ins Netz. Erreicht sie das Ziel (oder einen Knoten, der den Weg kennt), kommt eine Antwort zurück und der Pfad steht.</p>
+		</div>
+		<div>
+			<h3 lang="en">Healing itself</h3><h3 lang="de">Selbstheilung</h3>
+			<p class="dim" lang="en">When a line breaks, the paths over it are forgotten and the next request finds another way, maybe over slow radio instead of the internet. The app on top doesn't even notice.</p>
+			<p class="dim" lang="de">Reißt eine Verbindung ab, werden die Pfade darüber vergessen, und die nächste Anfrage findet einen anderen Weg, vielleicht über langsamen Funk statt übers Internet. Die App obendrauf merkt davon nichts.</p>
+		</div>
+		<div>
+			<h3 lang="en">A mailbox for offline friends</h3><h3 lang="de">Ein Briefkasten für Offline-Freunde</h3>
+			<p class="dim" lang="en">Switch on 📮 propagation and send Mia a message while she's offline. Retchat drops it at a <b>propagation node</b> (✓). It stays encrypted there until Mia's app picks it up. The mailbox never delivers by itself: Driftline asks on start and then every 5 minutes. You never have to be online at the same time.</p>
+			<p class="dim" lang="de">Schalte 📮 Propagation ein und schreib Mia, während sie offline ist. Retchat legt die Nachricht bei einem <b>Propagation-Knoten</b> ab (✓). Dort bleibt sie verschlüsselt, bis Mias App sie abholt. Der Briefkasten liefert nie von selbst aus, Driftline fragt beim Start und dann alle 5 Minuten nach. Ihr müsst nie gleichzeitig online sein.</p>
+		</div>
+	</div>
+</section>
+
+<!-- 3: envelope -->
+<section id="envelope">
+	<h2><span class="num">3</span><span lang="en">Sealed envelopes without a sender</span><span lang="de">Versiegelte Umschläge ohne Absender</span></h2>
+	<div class="envelope">
+		<div>
+			<p lang="en">Your message to Mia passes through a home router, a public hub and a club hub, run by people you don't know. What do they get to see? Switch the view:</p>
+			<p lang="de">Deine Nachricht an Mia läuft über einen WLAN-Router, einen öffentlichen Hub und einen Vereins-Hub, betrieben von Leuten, die du nicht kennst. Was bekommen die zu sehen? Wechsle die Ansicht:</p>
+			<p lang="en">Reticulum packets carry <b>no sender address</b>. Who wrote the message is tucked inside the encrypted part, with a signature, and only Mia can unpack it. Relays see a destination hash and noise.</p>
+			<p lang="de">Reticulum-Pakete tragen <b>keine Absenderadresse</b>. Wer die Nachricht geschrieben hat, steckt im verschlüsselten Teil, mit Unterschrift, und nur Mia kann ihn auspacken. Relais sehen einen Ziel-Hash und Rauschen.</p>
+			<p class="dim" lang="en">For longer conversations, such as loading a page from madpico or sending a file, Reticulum builds a <b>link</b>: three packets, 297 bytes in total, with fresh keys every time. Even if someone records everything and steals a key later, old conversations stay closed (<i>forward secrecy</i>).</p>
+			<p class="dim" lang="de">Für längere Gespräche, etwa eine Seite von madpico laden oder eine Datei schicken, baut Reticulum einen <b>Link</b>: drei Pakete, zusammen 297 Bytes, jedes Mal mit frischen Schlüsseln. Selbst wenn jemand alles mitschneidet und später einen Schlüssel klaut, bleiben alte Gespräche zu (<i>Forward Secrecy</i>).</p>
+		</div>
+		<div>
+			<div class="tabs" role="tablist">
+				<button type="button" role="tab" data-view="relay" aria-selected="true">👀 <span lang="en">As a relay</span><span lang="de">Als Relais</span></button>
+				<button type="button" role="tab" data-view="mia" aria-selected="false">💌 <span lang="en">As Mia</span><span lang="de">Als Mia</span></button>
+			</div>
+			<div class="packet" id="packet"></div>
+		</div>
+	</div>
+</section>
+
+<!-- 4: speed -->
+<section id="speed">
+	<h2><span class="num">4</span><span lang="en">Slow is fine</span><span lang="de">Langsam ist okay</span></h2>
+	<p lang="en">Most networks fall apart when the line gets slow. Reticulum was built for it: it still works at <b>5 bits per second</b>, the speed of someone tapping Morse code. A packet is at most 500 bytes, and announces may use at most 2% of a line's capacity, so even a tiny radio channel isn't flooded. Drag the slider:</p>
+	<p lang="de">Die meisten Netze brechen zusammen, wenn die Leitung langsam wird. Reticulum ist dafür gebaut: Es funktioniert noch bei <b>5 Bit pro Sekunde</b>, dem Tempo von jemandem, der Morsezeichen tippt. Ein Paket ist höchstens 500 Bytes groß, und Announces dürfen höchstens 2 % der Kapazität einer Leitung nutzen, damit auch ein winziger Funkkanal nicht überläuft. Zieh am Regler:</p>
+	<div class="card speed">
+		<div class="big" id="speedValue"></div>
+		<input type="range" id="speedRange" min="0" max="1000" value="380" aria-label="bit rate">
+		<div class="presets" id="speedPresets"></div>
+		<div id="speedQuip" aria-live="polite"></div>
+		<table id="speedTable"></table>
+	</div>
+</section>
+
+<!-- 5: special -->
+<section id="special" class="special">
+	<h2><span class="num">5</span><span lang="en">So what's special about it?</span><span lang="de">Und was ist daran besonders?</span></h2>
+	<div class="grid">
+		<div class="card"><h3><span class="e">🙅</span><span lang="en">No servers, no accounts</span><span lang="de">Keine Server, keine Konten</span></h3>
+			<p lang="en">Nobody has to give you permission to join. You create your address yourself, in a millisecond.</p>
+			<p lang="de">Niemand muss dir erlauben mitzumachen. Deine Adresse erzeugst du selbst, in einer Millisekunde.</p></div>
+		<div class="card"><h3><span class="e">🔑</span><span lang="en">Address = key</span><span lang="de">Adresse = Schlüssel</span></h3>
+			<p lang="en">Addresses can't be faked or taken away. Whether a message really came from someone is checked with maths, not trust.</p>
+			<p lang="de">Adressen lassen sich nicht fälschen oder wegnehmen. Ob eine Nachricht wirklich von jemandem kommt, prüft Mathe, nicht Vertrauen.</p></div>
+		<div class="card"><h3><span class="e">📻</span><span lang="en">Any medium, mixed</span><span lang="de">Jedes Medium, gemischt</span></h3>
+			<p lang="en">LoRa radio, packet radio, Wi-Fi, Ethernet, serial cables, TCP and UDP over the internet, I2P. All in one network, at the same time.</p>
+			<p lang="de">LoRa-Funk, Packet Radio, WLAN, Ethernet, serielle Kabel, TCP und UDP übers Internet, I2P. Alles in einem Netz, gleichzeitig.</p></div>
+		<div class="card"><h3><span class="e">🔒</span><span lang="en">Encrypted by default</span><span lang="de">Von Haus aus verschlüsselt</span></h3>
+			<p lang="en">Everything sent to a destination is end-to-end encrypted. Packets have no sender field. Only explicitly public broadcasts are plain.</p>
+			<p lang="de">Alles an ein Ziel ist Ende-zu-Ende verschlüsselt. Pakete haben kein Absenderfeld. Nur ausdrücklich öffentliche Rundrufe sind unverschlüsselt.</p></div>
+		<div class="card"><h3><span class="e">🧭</span><span lang="en">Finds its own way</span><span lang="de">Findet selbst den Weg</span></h3>
+			<p lang="en">Announces and next-hop tables, up to 128 hops. No routing setup, no central map, and it heals when lines break.</p>
+			<p lang="de">Announces und Nächster-Schritt-Tabellen, bis zu 128 Hops. Kein Routing einrichten, keine zentrale Karte, und es heilt sich, wenn Leitungen reißen.</p></div>
+		<div class="card"><h3><span class="e">🐌</span><span lang="en">Patient</span><span lang="de">Geduldig</span></h3>
+			<p lang="en">Works down to 5 bit/s with long delays. Propagation nodes keep messages for friends who are offline right now.</p>
+			<p lang="de">Läuft bis hinunter zu 5 Bit/s mit langen Verzögerungen. Propagation-Knoten heben Nachrichten für Freunde auf, die gerade offline sind.</p></div>
+		<div class="card"><h3><span class="e">🏡</span><span lang="en">No internet needed</span><span lang="de">Kein Internet nötig</span></h3>
+			<p lang="en">Devices on the same Wi-Fi find each other on their own, with zero configuration. A power cut at the provider? Your street keeps chatting.</p>
+			<p lang="de">Geräte im selben WLAN finden sich von allein, ohne Einrichtung. Stromausfall beim Anbieter? Deine Straße chattet weiter.</p></div>
+		<div class="card"><h3><span class="e">🤏</span><span lang="en">Tiny</span><span lang="de">Winzig</span></h3>
+			<p lang="en">Runs on laptops, phones, a Raspberry Pi, and even on a microcontroller with 520 KB of RAM (see madpico below).</p>
+			<p lang="de">Läuft auf Laptops, Telefonen, einem Raspberry Pi und sogar auf einem Mikrocontroller mit 520 KB RAM (siehe madpico unten).</p></div>
+	</div>
+</section>
+
+<!-- 6: projects -->
+<section id="projects" class="projects">
+	<h2><span class="num">6</span><span lang="en">Try it with my projects</span><span lang="de">Ausprobieren mit meinen Projekten</span></h2>
+	<p lang="en">Reticulum is like a layer cake. The bottom carries bits over whatever is available, the middle finds paths and encrypts, and on top sit the apps. My four projects all live in the top layer:</p>
+	<p lang="de">Reticulum ist wie eine Schichttorte. Unten werden Bits über das transportiert, was gerade da ist, in der Mitte werden Wege gefunden und verschlüsselt, und oben sitzen die Apps. Meine vier Projekte wohnen alle in der obersten Schicht:</p>
+	<div class="cake">
+		<div class="l1">Retchat · Driftline · kulupulipu · madpico<small lang="en">apps</small><small lang="de">Apps</small></div>
+		<div class="l2">LXMF · NomadNet<small lang="en">messages, offline delivery, pages in micron markup</small><small lang="de">Nachrichten, Zustellung an Offline-Geräte, Seiten in Micron</small></div>
+		<div class="l3">Reticulum (RNS)<small lang="en">identities, announces, paths, links, encryption</small><small lang="de">Identitäten, Announces, Pfade, Links, Verschlüsselung</small></div>
+		<div class="l4">LoRa · Wi-Fi · TCP · Serial · Packet Radio · I2P<small lang="en">interfaces</small><small lang="de">Schnittstellen</small></div>
+	</div>
+	<div class="grid two">
+		<div class="card">
+			<div class="e">💻</div>
+			<span class="role" lang="en">Desktop & Linux phone</span><span class="role" lang="de">Desktop & Linux-Telefon</span>
+			<h3>Retchat</h3>
+			<p lang="en">A GTK4/Libadwaita chat client for the desktop and for Linux phones like the PinePhone or Librem 5. Direct messages over LXMF with delivery ticks, images and files, QR contacts, discovering peers, and browsing NomadNet pages.</p>
+			<p lang="de">Ein GTK4/Libadwaita-Chat-Client für den Desktop und für Linux-Telefone wie PinePhone oder Librem 5. Direktnachrichten über LXMF mit Zustellhaken, Bilder und Dateien, QR-Kontakte, Leute im Netz entdecken und NomadNet-Seiten ansehen.</p>
+			<a href="https://github.com/nebocamin/retchat">github.com/nebocamin/retchat</a>
+		</div>
+		<div class="card">
+			<div class="e">📱</div>
+			<span class="role">Android</span>
+			<h3>Driftline</h3>
+			<p lang="en">Account-free messaging on Android. Finds nearby contacts over Wi-Fi and shows plain states: Sent, Delivered, Not sent. No phone number, no analytics. A hub and a propagation node extend the reach if you want.</p>
+			<p lang="de">Nachrichten ohne Konto auf Android. Findet Kontakte in der Nähe über WLAN und zeigt einfache Zustände: Gesendet, Zugestellt, Nicht gesendet. Keine Telefonnummer, keine Analyse. Ein Hub und ein Propagation-Knoten erweitern bei Bedarf die Reichweite.</p>
+			<a href="https://github.com/nebocamin/driftline">github.com/nebocamin/driftline</a>
+		</div>
+		<div class="card">
+			<div class="e">🧩</div>
+			<span class="role" lang="en">Page node on a microcontroller</span><span class="role" lang="de">Seiten-Knoten auf einem Mikrocontroller</span>
+			<h3>madpico</h3>
+			<p lang="en">A NomadNet page node on a Raspberry Pi Pico 2 W: no Linux, no Python, just a chip with 520 KB of RAM, built on microReticulum. It serves pages in about 20–90 ms, and you flash it right from the browser.</p>
+			<p lang="de">Ein NomadNet-Seiten-Knoten auf einem Raspberry Pi Pico 2 W: kein Linux, kein Python, nur ein Chip mit 520 KB RAM, gebaut auf microReticulum. Er liefert Seiten in etwa 20–90 ms aus, und flashen kannst du ihn direkt im Browser.</p>
+			<a href="https://github.com/nebocamin/madpico">github.com/nebocamin/madpico</a>
+		</div>
+		<div class="card">
+			<div class="e">👥</div>
+			<span class="role" lang="en">Pages & group chats</span><span class="role" lang="de">Seiten & Gruppenchats</span>
+			<h3>kulupulipu</h3>
+			<p lang="en">Many NomadNet nodes and LXMF group chats in one process, with a web UI to watch and manage them. Runs on Windows, Linux, macOS, a Raspberry Pi, Docker and YunoHost. Toki pona for “group” + “page”.</p>
+			<p lang="de">Viele NomadNet-Knoten und LXMF-Gruppenchats in einem Prozess, mit einer Web-Oberfläche zum Beobachten und Verwalten. Läuft auf Windows, Linux, macOS, Raspberry Pi, Docker und YunoHost. Toki Pona für „Gruppe“ + „Seite“.</p>
+			<a href="https://github.com/nebocamin/kulupulipu">github.com/nebocamin/kulupulipu</a>
+		</div>
+	</div>
+
+	<div class="card" style="margin-top:1.5rem">
+		<h3 lang="en">Your first message in three steps</h3><h3 lang="de">Deine erste Nachricht in drei Schritten</h3>
+		<ol class="steps">
+			<li><span lang="en">Install <b>Driftline</b> on Android or <b>Retchat</b> on Linux. Your identity is created on the first start.</span><span lang="de">Installiere <b>Driftline</b> auf Android oder <b>Retchat</b> unter Linux. Deine Identität entsteht beim ersten Start.</span></li>
+			<li><span lang="en">Meet a friend on the same Wi-Fi, or switch on a TCP hub to reach the wider mesh.</span><span lang="de">Triff jemanden im selben WLAN, oder schalte einen TCP-Hub ein, um das große Mesh zu erreichen.</span></li>
+			<li><span lang="en">Scan each other's QR code and say hello. Watch the ticks: ✓ stored on a propagation node, ✓✓ delivered.</span><span lang="de">Scannt gegenseitig eure QR-Codes und sagt Hallo. Achte auf die Haken: ✓ auf einem Propagation-Knoten abgelegt, ✓✓ zugestellt.</span></li>
+		</ol>
+	</div>
+</section>
+
+<!-- glossary -->
+<section id="glossary">
+	<h2 lang="en">Little glossary</h2><h2 lang="de">Kleines Glossar</h2>
+	<div class="card">
+		<details><summary>Identity<span lang="de"> · Identität</span></summary>
+			<p lang="en">A key pair (X25519 for encryption, Ed25519 for signatures). The public half is shared, the secret half never leaves your device.</p>
+			<p lang="de">Ein Schlüsselpaar (X25519 zum Verschlüsseln, Ed25519 zum Unterschreiben). Die öffentliche Hälfte wird geteilt, die geheime verlässt nie dein Gerät.</p></details>
+		<details><summary>Destination<span lang="de"> · Ziel</span></summary>
+			<p lang="en">Something you can send to: an identity plus an app name, hashed into a 16-byte address.</p>
+			<p lang="de">Etwas, an das man senden kann: eine Identität plus App-Name, gehasht zu einer 16-Byte-Adresse.</p></details>
+		<details><summary>Announce</summary>
+			<p lang="en">A signed “here I am” with address and public key. It spreads through the network and leaves path hints behind.</p>
+			<p lang="de">Ein unterschriebenes „Hier bin ich“ mit Adresse und öffentlichem Schlüssel. Es verbreitet sich im Netz und hinterlässt Wegweiser.</p></details>
+		<details><summary>Transport node<span lang="de"> · Transport-Knoten</span></summary>
+			<p lang="en">A device that forwards announces and packets for others. Anyone can run one, e.g. <code>rnsd</code> on a Raspberry Pi.</p>
+			<p lang="de">Ein Gerät, das Announces und Pakete für andere weiterreicht. Jeder kann einen betreiben, z. B. <code>rnsd</code> auf einem Raspberry Pi.</p></details>
+		<details><summary>Link</summary>
+			<p lang="en">An encrypted channel between two destinations with fresh keys, set up with three packets (297 bytes).</p>
+			<p lang="de">Ein verschlüsselter Kanal zwischen zwei Zielen mit frischen Schlüsseln, aufgebaut mit drei Paketen (297 Bytes).</p></details>
+		<details><summary>LXMF</summary>
+			<p lang="en">The message format on top of Reticulum, used by Retchat, Driftline, Sideband, Columba, MeshChat and others, so they can all talk to each other.</p>
+			<p lang="de">Das Nachrichtenformat über Reticulum, genutzt von Retchat, Driftline, Sideband, Columba, MeshChat und anderen, damit sich alle untereinander verstehen.</p></details>
+		<details><summary>Propagation node<span lang="de"> · Propagation-Knoten</span></summary>
+			<p lang="en">A mailbox in the mesh: it stores encrypted LXMF messages until the recipient comes online and picks them up.</p>
+			<p lang="de">Ein Briefkasten im Mesh: Er hebt verschlüsselte LXMF-Nachrichten auf, bis der Empfänger online kommt und sie abholt.</p></details>
+		<details><summary>NomadNet &amp; Micron</summary>
+			<p lang="en">Web-like pages inside Reticulum, written in the small markup language micron. madpico and kulupulipu serve them, Retchat shows them.</p>
+			<p lang="de">Webartige Seiten innerhalb von Reticulum, geschrieben in der kleinen Auszeichnungssprache Micron. madpico und kulupulipu liefern sie aus, Retchat zeigt sie an.</p></details>
+		<details><summary>RNode</summary>
+			<p lang="en">An open LoRa radio device that turns cheap hardware into a Reticulum interface with a range of kilometres.</p>
+			<p lang="de">Ein offenes LoRa-Funkgerät, das günstige Hardware zu einer Reticulum-Schnittstelle mit Kilometern Reichweite macht.</p></details>
+	</div>
+</section>
+
+</main>
+
+<footer>
+	<p lang="en">Reticulum is created by Mark Qvist. Learn more at <a href="https://reticulum.network/">reticulum.network</a> and in the <a href="https://markqvist.github.io/Reticulum/manual/">manual</a>.</p>
+	<p lang="de">Reticulum stammt von Mark Qvist. Mehr dazu auf <a href="https://reticulum.network/">reticulum.network</a> und im <a href="https://markqvist.github.io/Reticulum/manual/">Handbuch</a>.</p>
+	<p lang="en">This page by <a href="https://github.com/nebocamin">nebocamin</a>. A single HTML file, no tracking, works offline.</p>
+	<p lang="de">Diese Seite von <a href="https://github.com/nebocamin">nebocamin</a>. Eine einzelne HTML-Datei, kein Tracking, funktioniert offline.</p>
+</footer>
+
+<script>
+'use strict';
+
+/* ---------- language ---------- */
+let lang = 'en';
+const langListeners = [];
+function setLang(l) {
+	lang = l === 'de' ? 'de' : 'en';
+	document.documentElement.lang = lang;
+	document.documentElement.classList.remove('de', 'en');
+	document.documentElement.classList.add(lang);
+	document.title = lang === 'de' ? 'Reticulum, erklärt mit Punkten und Strichen' : 'Reticulum, explained with dots and lines';
+	for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+	try { localStorage.setItem('lang', lang); } catch (e) {}
+	for (const fn of langListeners) fn();
+}
+const tr = (o) => (typeof o === 'string' ? o : o[lang]);
+for (const b of document.querySelectorAll('[data-set-lang]')) b.addEventListener('click', () => setLang(b.dataset.setLang));
+
+/* ---------- tiny SHA-256 ---------- */
+const sha256 = (() => {
+	const K = new Uint32Array(64), H0 = new Uint32Array(8);
+	const primes = [];
+	for (let n = 2; primes.length < 64; n++) if (primes.every((p) => n % p)) primes.push(n);
+	const frac = (x) => ((x - Math.floor(x)) * 4294967296) >>> 0;
+	primes.forEach((p, i) => { K[i] = frac(Math.cbrt(p)); if (i < 8) H0[i] = frac(Math.sqrt(p)); });
+	const ror = (x, n) => (x >>> n) | (x << (32 - n));
+	return (bytes) => {
+		const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6;
+		const m = new Uint8Array(total); m.set(bytes); m[len] = 0x80;
+		const dv = new DataView(m.buffer);
+		dv.setUint32(total - 4, (len * 8) >>> 0); dv.setUint32(total - 8, Math.floor(len / 536870912));
+		const H = H0.slice(), W = new Uint32Array(64);
+		for (let o = 0; o < total; o += 64) {
+			for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+			for (let i = 16; i < 64; i++) {
+				const a = W[i - 15], b = W[i - 2];
+				W[i] = W[i - 16] + (ror(a, 7) ^ ror(a, 18) ^ (a >>> 3)) + W[i - 7] + (ror(b, 17) ^ ror(b, 19) ^ (b >>> 10));
+			}
+			let [a, b, c, d, e, f, g, h] = H;
+			for (let i = 0; i < 64; i++) {
+				const t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+				const t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+				h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+			}
+			H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+		}
+		const out = new Uint8Array(32), odv = new DataView(out.buffer);
+		H.forEach((v, i) => odv.setUint32(i * 4, v));
+		return out;
+	};
+})();
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const utf8 = (s) => new TextEncoder().encode(s);
+const randBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+function identityHash(pub) { return sha256(pub).slice(0, 16); }
+function destinationHash(idHash, name) {
+	const nameHash = sha256(utf8(name)).slice(0, 10);
+	const material = new Uint8Array(26); material.set(nameHash); material.set(idHash, 10);
+	return sha256(material).slice(0, 16);
+}
+
+/* ---------- hero decoration ---------- */
+(() => {
+	const pts = [[40, 120], [110, 50], [200, 70], [260, 140], [180, 190], [90, 180]];
+	const lines = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 4], [2, 4]];
+	const ns = 'http://www.w3.org/2000/svg';
+	const gl = document.getElementById('heroLines'), gd = document.getElementById('heroDots');
+	for (const [a, b] of lines) {
+		const l = document.createElementNS(ns, 'line');
+		l.setAttribute('x1', pts[a][0]); l.setAttribute('y1', pts[a][1]); l.setAttribute('x2', pts[b][0]); l.setAttribute('y2', pts[b][1]);
+		l.setAttribute('class', 'hero-line'); gl.append(l);
+	}
+	const colors = ['var(--blue)', 'var(--yellow)', 'var(--teal)', 'var(--pink)', 'var(--violet)', 'var(--orange)'];
+	pts.forEach(([x, y], i) => {
+		const c = document.createElementNS(ns, 'circle');
+		c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 14);
+		c.setAttribute('fill', 'var(--card)'); c.setAttribute('stroke', colors[i]); c.setAttribute('stroke-width', 4);
+		gd.append(c);
+	});
+})();
+
+/* ---------- 1: identity machine ---------- */
+const idState = { pub: randBytes(64), prev: null };
+function markDiff(now, before) {
+	if (!before) return { html: now, changed: 0 };
+	let html = '', changed = 0;
+	for (let i = 0; i < now.length; i++) {
+		if (now[i] !== before[i]) { html += '<span class="chg">' + now[i] + '</span>'; changed++; } else html += now[i];
+	}
+	return { html, changed };
+}
+function computeAddrs() {
+	const idh = identityHash(idState.pub);
+	const name = document.getElementById('customName').value.trim() || '?';
+	return {
+		id: hex(idh),
+		lxmf: hex(destinationHash(idh, 'lxmf.delivery')),
+		nomad: hex(destinationHash(idh, 'nomadnetwork.node')),
+		custom: hex(destinationHash(idh, name)),
+	};
+}
+let lastAddrs = null, lastDiff = null;
+function renderIdentity(diffFrom, bumped) {
+	const grid = document.getElementById('keygrid');
+	if (!grid.children.length) {
+		for (let i = 0; i < 64; i++) {
+			const b = document.createElement('button');
+			b.type = 'button'; b.className = i < 32 ? 'enc' : 'sig';
+			b.addEventListener('click', () => {
+				const before = computeAddrs();
+				idState.pub[i] = (idState.pub[i] + 1) & 255;
+				renderIdentity(before, i);
+			});
+			grid.append(b);
+		}
+	}
+	[...grid.children].forEach((b, i) => {
+		b.textContent = idState.pub[i].toString(16).padStart(2, '0');
+		b.setAttribute('aria-label', 'byte ' + (i + 1));
+		b.classList.remove('bump');
+	});
+	if (bumped !== undefined) { void grid.children[bumped].offsetWidth; grid.children[bumped].classList.add('bump'); }
+	const now = computeAddrs();
+	let changed = 0;
+	for (const k of ['id', 'lxmf', 'nomad', 'custom']) {
+		const d = markDiff(now[k], diffFrom && diffFrom[k]);
+		document.getElementById('a-' + k).innerHTML = d.html;
+		if (k === 'lxmf') changed = d.changed;
+	}
+	lastAddrs = now;
+	lastDiff = diffFrom ? changed : null;
+	renderDiffNote();
+}
+function renderDiffNote() {
+	const el = document.getElementById('diffnote');
+	if (lastDiff === null) { el.textContent = ''; return; }
+	el.textContent = lang === 'de'
+		? `Ein Byte geändert → ${lastDiff} von 32 Zeichen deiner Chat-Adresse sind jetzt anders. Fälschen? Keine Chance.`
+		: `One byte changed → ${lastDiff} of 32 characters of your chat address are different now. Faking it? No chance.`;
+}
+document.getElementById('roll').addEventListener('click', () => { idState.pub = randBytes(64); renderIdentity(null); });
+document.getElementById('customName').addEventListener('input', () => renderIdentity(null));
+langListeners.push(renderDiffNote);
+
+/* ---------- 2: mesh playground ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, parent) => {
+	const el = document.createElementNS(NS, tag);
+	for (const k in attrs) el.setAttribute(k, attrs[k]);
+	if (parent) parent.append(el);
+	return el;
+};
+const NODES = {
+	you:     { x: 70,  y: 245, kind: 'end',   icon: '💻', color: '#3d7dd8', name: { en: 'Retchat', de: 'Retchat' }, label: { en: 'You · Retchat', de: 'Du · Retchat' } },
+	r1:      { x: 215, y: 125, kind: 'relay', icon: '📶', name: { en: 'Home router', de: 'WLAN-Router' } },
+	r2:      { x: 215, y: 370, kind: 'relay', icon: '📡', name: { en: 'Rooftop RNode', de: 'RNode auf dem Dach' } },
+	r3:      { x: 410, y: 120, kind: 'relay', icon: '🖥️', name: { en: 'Public hub', de: 'Öffentlicher Hub' } },
+	r4:      { x: 410, y: 330, kind: 'relay', icon: '📡', name: { en: 'Hilltop repeater', de: 'Repeater am Hügel' } },
+	r5:      { x: 610, y: 135, kind: 'relay', icon: '🖥️', name: { en: 'Club hub', de: 'Vereins-Hub' } },
+	r6:      { x: 610, y: 370, kind: 'relay', icon: '📡', name: { en: 'Village relay', de: 'Dorf-Relais' } },
+	mia:     { x: 750, y: 250, kind: 'end',   icon: '📱', color: '#e05f86', name: { en: 'Mia · Driftline', de: 'Mia · Driftline' } },
+	madpico: { x: 560, y: 38,  kind: 'end',   icon: '🧩', color: '#2a9d8f', name: { en: 'madpico', de: 'madpico' } },
+	kulu:    { x: 410, y: 450, kind: 'end',   icon: '👥', color: '#8a6fdf', name: { en: 'kulupulipu', de: 'kulupulipu' } },
+	prop:    { x: 290, y: 38,  kind: 'end',   icon: '📮', color: '#d9a21b', name: { en: 'Propagation node', de: 'Propagation-Knoten' }, optional: true },
+};
+const EDGES = [
+	['you', 'r1', 'wifi'], ['you', 'r2', 'lora'], ['r1', 'r3', 'tcp'], ['r2', 'r4', 'lora'], ['r3', 'r4', 'tcp'],
+	['r3', 'r5', 'tcp'], ['r4', 'r6', 'lora'], ['r5', 'mia', 'wifi'], ['r6', 'mia', 'lora'], ['r3', 'madpico', 'tcp'], ['r4', 'kulu', 'wifi'], ['r3', 'prop', 'tcp'],
+].map(([a, b, type]) => ({ a, b, type, broken: false }));
+const LATENCY = { wifi: 420, tcp: 520, lora: 1300 };
+const RELAY_DELAY = 220;
+const DESTS = ['mia', 'madpico', 'kulu', 'prop', 'you'];
+const SENDS = {
+	'you>mia':     { go: '✉️', back: '✓✓', what: { en: '“Pizza tonight? 🍕”', de: '„Pizza heute Abend? 🍕“' } },
+	'you>madpico': { go: '📨', back: '📄', what: { en: 'a page request for /page/index.mu', de: 'eine Seitenanfrage für /page/index.mu' } },
+	'you>kulu':    { go: '✉️', back: '✓✓', what: { en: 'a message to the group chat', de: 'eine Nachricht an den Gruppenchat' } },
+	'mia>you':     { go: '💬', back: '✓✓', what: { en: '“Yes! 8 pm? 🍕”', de: '„Ja! Um 20 Uhr? 🍕“' } },
+	'kulu>you':    { go: '👥', back: '✓✓', what: { en: 'a group chat message, fanned out to every member', de: 'eine Gruppenchat-Nachricht, verteilt an alle Mitglieder' } },
+};
+const N = (id) => tr(NODES[id].name);
+const mapName = (id) => tr(NODES[id].label || NODES[id].name);
+const hopsTxt = (h) => (lang === 'de' ? `${h} Hop${h === 1 ? '' : 's'}` : `${h} hop${h === 1 ? '' : 's'}`);
+const hidden = (id) => NODES[id].optional && !propOn;
+const usable = (e) => !hidden(e.a) && !hidden(e.b);
+const neighbours = (id) => EDGES.filter((e) => (e.a === id || e.b === id) && usable(e)).map((e) => ({ edge: e, id: e.a === id ? e.b : e.a }));
+const edgeOf = (a, b) => EDGES.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+
+let paths, flights, timers, pending, focus, selected, logItems, idleHooks, wasBusy, mailbox, propOn = false;
+const els = { nodes: {}, edges: [] };
+function resetMesh() {
+	paths = {}; for (const id in NODES) paths[id] = {};
+	flights = []; timers = []; pending = null; focus = null; selected = null; idleHooks = []; wasBusy = false;
+	for (const e of EDGES) e.broken = false;
+	NODES.mia.offline = false; mailbox = 0; syncPlanned = false;
+	document.getElementById('g-fx').replaceChildren();
+	logItems = [];
+	log({ en: 'Nobody knows anybody yet. Let Mia announce herself!', de: 'Noch kennt niemand niemanden. Lass Mia sich ankündigen!' });
+	renderEdges(); renderPaths(); renderNodes(); renderInfo(); renderControls(); updateButtons();
+}
+
+function log(entry) {
+	logItems.unshift(entry);
+	logItems = logItems.slice(0, 12);
+	renderLog();
+}
+function renderLog() {
+	const ul = document.getElementById('log');
+	ul.replaceChildren(...logItems.map((e) => { const li = document.createElement('li'); li.textContent = tr(e); return li; }));
+}
+function later(ms, fn) { timers.push({ at: performance.now() + ms, fn }); }
+const busy = () => flights.length > 0 || timers.length > 0;
+function whenIdle(fn) { idleHooks.push(fn); }
+
+function buildMesh() {
+	const ge = document.getElementById('g-edges'), gn = document.getElementById('g-nodes');
+	EDGES.forEach((e, i) => {
+		const A = NODES[e.a], B = NODES[e.b];
+		const g = svgEl('g', { class: 'edge ' + e.type }, ge);
+		svgEl('line', { class: 'vis', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		svgEl('line', { class: 'hit', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		const cut = svgEl('text', { class: 'cut', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g);
+		cut.textContent = '✂️';
+		g.addEventListener('click', () => toggleEdge(e));
+		els.edges[i] = g;
+	});
+	for (const id in NODES) {
+		const n = NODES[id];
+		const g = svgEl('g', { class: 'node ' + n.kind, transform: `translate(${n.x},${n.y})`, tabindex: 0, role: 'button' }, gn);
+		svgEl('circle', { class: 'body', r: n.kind === 'end' ? 25 : 20 }, g);
+		if (n.color) svgEl('circle', { r: 29, fill: 'none', stroke: n.color, 'stroke-width': 3, opacity: .9 }, g);
+		const icon = svgEl('text', { class: 'icon' }, g); icon.textContent = n.icon;
+		const label = svgEl('text', { class: 'label', y: n.kind === 'end' ? 48 : 38 }, g);
+		const badge = svgEl('g', { class: 'badge', transform: 'translate(20,-20)', style: 'display:none' }, g);
+		svgEl('circle', { r: 10 }, badge);
+		svgEl('text', {}, badge);
+		const mail = svgEl('g', { class: 'badge', transform: 'translate(-22,-20)', style: 'display:none' }, g);
+		svgEl('circle', { r: 10, fill: NODES.mia.color }, mail);
+		svgEl('text', {}, mail);
+		const zz = svgEl('text', { class: 'zz', x: 24, y: -18, style: 'display:none' }, g); zz.textContent = '💤';
+		g.addEventListener('click', () => { selected = id; renderNodes(); renderInfo(); });
+		g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selected = id; renderNodes(); renderInfo(); } });
+		els.nodes[id] = { g, label, badge, mail, zz };
+	}
+}
+function renderEdges() {
+	EDGES.forEach((e, i) => { els.edges[i].classList.toggle('broken', e.broken); els.edges[i].style.display = usable(e) ? '' : 'none'; });
+}
+function renderNodes() {
+	for (const id in NODES) {
+		const { g, label, badge, mail, zz } = els.nodes[id];
+		g.style.display = hidden(id) ? 'none' : '';
+		g.classList.toggle('offline', !!NODES[id].offline);
+		zz.style.display = NODES[id].offline ? '' : 'none';
+		mail.style.display = id === 'prop' && mailbox > 0 ? '' : 'none';
+		mail.lastChild.textContent = mailbox;
+		label.textContent = mapName(id);
+		g.setAttribute('aria-label', mapName(id));
+		g.classList.toggle('sel', selected === id);
+		const p = focus && paths[id][focus];
+		if (p) {
+			badge.style.display = '';
+			badge.firstChild.setAttribute('fill', NODES[focus].color);
+			badge.lastChild.textContent = p.hops;
+		} else badge.style.display = 'none';
+	}
+}
+function renderPaths() {
+	const gp = document.getElementById('g-paths');
+	gp.replaceChildren();
+	if (!focus) return;
+	const color = NODES[focus].color;
+	for (const id in NODES) {
+		const p = paths[id][focus];
+		if (!p || hidden(id)) continue;
+		const A = NODES[id], B = NODES[p.via];
+		const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+		const r0 = (A.kind === 'end' ? 31 : 24), r1 = r0 + 30;
+		const x0 = A.x + ux * r0, y0 = A.y + uy * r0, x1 = A.x + ux * r1, y1 = A.y + uy * r1;
+		svgEl('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round' }, gp);
+		const px = -uy, py = ux;
+		svgEl('polygon', { points: `${x1 + ux * 9},${y1 + uy * 9} ${x1 + px * 6},${y1 + py * 6} ${x1 - px * 6},${y1 - py * 6}`, fill: color }, gp);
+	}
+}
+function renderInfo() {
+	const box = document.getElementById('nodeinfo');
+	if (!selected) {
+		box.innerHTML = lang === 'de'
+			? '<b>👆 Klick auf einen Punkt</b>, um ihm in den Kopf zu schauen: Was weiß er über das Netz?'
+			: '<b>👆 Click on a dot</b> to look into its head: what does it know about the network?';
+		return;
+	}
+	const n = NODES[selected];
+	const role = selected === 'prop'
+		? (lang === 'de' ? 'Propagation-Knoten: ein Briefkasten im Mesh. Hebt verschlüsselte Nachrichten auf, bis der Empfänger sie abholt.' : 'Propagation node: a mailbox in the mesh. Keeps encrypted messages until the recipient picks them up.')
+		: n.offline ? (lang === 'de' ? 'Gerade offline: empfängt nichts und antwortet auf nichts.' : 'Offline right now: receives nothing and answers nothing.')
+		: n.kind === 'relay'
+		? (lang === 'de' ? 'Transport-Knoten: gibt Announces und Pakete für andere weiter.' : 'Transport node: passes announces and packets on for others.')
+		: (lang === 'de' ? 'Endpunkt: hat eigene Adressen, leitet aber nichts für andere weiter.' : 'Endpoint: has its own addresses, but doesn\'t forward anything for others.');
+	const rows = DESTS.filter((d) => paths[selected][d]).map((d) => {
+		const p = paths[selected][d];
+		return `<tr><td><span class="swatch" style="background:${NODES[d].color}"></span>${esc(N(d))}</td><td>→ ${esc(N(p.via))}</td><td>${hopsTxt(p.hops)}</td></tr>`;
+	});
+	const head = `<b>${n.icon} ${esc(mapName(selected))}</b><div class="note">${role}</div>`;
+	box.innerHTML = head + (rows.length
+		? `<table><tr><td class="note">${lang === 'de' ? 'Ziel' : 'destination'}</td><td class="note">${lang === 'de' ? 'nächster Schritt' : 'next step'}</td><td class="note">${lang === 'de' ? 'Entfernung' : 'distance'}</td></tr>${rows.join('')}</table>`
+		: `<p class="note" style="margin:.4rem 0 0">${lang === 'de' ? 'Kennt noch keinen Weg. Die Tabelle ist leer.' : 'Knows no way yet. The table is empty.'}</p>`);
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function pingNode(id) {
+	const g = els.nodes[id].g;
+	g.classList.remove('ping'); void g.getBBox(); g.classList.add('ping');
+}
+function ripple(id, color) {
+	const n = NODES[id];
+	const c = svgEl('circle', { cx: n.x, cy: n.y, r: 26, fill: 'none', stroke: color, 'stroke-width': 3 }, document.getElementById('g-fx'));
+	flights.push({ ripple: c, t0: performance.now(), dur: 700 });
+}
+function fly(from, to, opts) {
+	const edge = edgeOf(from, to);
+	const g = svgEl('g', {}, document.getElementById('g-fx'));
+	if (opts.label) {
+		svgEl('circle', { r: 13, fill: 'var(--card)', stroke: opts.color, 'stroke-width': 2 }, g);
+		const t = svgEl('text', { 'font-size': opts.label.length > 1 && !/\p{Extended_Pictographic}/u.test(opts.label) ? 11 : 15, 'font-weight': 700, fill: opts.color }, g);
+		t.textContent = opts.label;
+	} else {
+		svgEl('circle', { r: 6, fill: opts.color, stroke: 'var(--card)', 'stroke-width': 2 }, g);
+	}
+	flights.push({ g, from, to, edge, t0: performance.now(), dur: LATENCY[edge.type] * (opts.slow || 1), onArrive: opts.onArrive });
+}
+
+/* announces */
+let announceSeq = 0;
+function learn(node, dest, via, hops, id) {
+	if (NODES[node].offline) return false;
+	const cur = paths[node][dest];
+	// like RNS: take a shorter path, or a newer announce that is at least as short
+	if (cur && (hops > cur.hops || (hops === cur.hops && id <= cur.id))) return false;
+	const same = cur && cur.via === via && cur.hops === hops;
+	paths[node][dest] = { via, hops, id };
+	if (!same) {
+		pingNode(node);
+		renderPaths(); renderNodes(); if (selected === node) renderInfo();
+		if (node === 'you' && dest !== 'you') {
+			log({
+				en: `👂 Your Retchat heard it: ${NODES[dest].name.en} is ${hops} hop${hops === 1 ? '' : 's'} away, first step via ${NODES[via].name.en}.`,
+				de: `👂 Dein Retchat hat es gehört: ${NODES[dest].name.de} ist ${hops} Hop${hops === 1 ? '' : 's'} entfernt, erster Schritt über ${NODES[via].name.de}.`,
+			});
+		}
+	}
+	if (pending && pending.origin === node && pending.dest === dest) {
+		const p = pending; pending = null;
+		later(600, p.then);
+	}
+	return true;
+}
+function announce(dest, answeringRequest) {
+	focus = dest;
+	const n = NODES[dest], id = ++announceSeq;
+	log({
+		en: `📣 ${NODES[dest].name.en} announces: “Here I am, this is my key, signed by me.”`,
+		de: `📣 ${NODES[dest].name.de} ruft: „Hier bin ich, das ist mein Schlüssel, von mir unterschrieben.“`,
+	});
+	ripple(dest, n.color);
+	for (const nb of neighbours(dest)) if (!nb.edge.broken) sendAnnounce(dest, nb.id, dest, 0, id);
+	renderPaths(); renderNodes();
+	if (!answeringRequest) whenIdle(() => {
+		const known = Object.keys(NODES).filter((id) => id !== dest && paths[id][dest]).length;
+		log({
+			en: `🗺️ Done. ${known} devices now know which direction ${NODES[dest].name.en} is in, and none of them knows the whole route.`,
+			de: `🗺️ Fertig. ${known} Geräte wissen jetzt, in welcher Richtung ${NODES[dest].name.de} liegt, und keines kennt den ganzen Weg.`,
+		});
+	});
+}
+function sendAnnounce(from, to, dest, hops, id) {
+	fly(from, to, {
+		color: NODES[dest].color,
+		onArrive: (lost) => {
+			if (lost || to === dest) return;
+			const h = hops + 1;
+			if (!learn(to, dest, from, h, id)) return;
+			if (NODES[to].kind === 'relay') {
+				later(RELAY_DELAY, () => {
+					for (const nb of neighbours(to)) if (nb.id !== from && !nb.edge.broken) sendAnnounce(to, nb.id, dest, h, id);
+				});
+			}
+		},
+	});
+}
+function validPath(node, dest) {
+	let cur = node;
+	for (let i = 0; i < 20 && cur !== dest; i++) {
+		const p = paths[cur][dest];
+		if (!p || edgeOf(cur, p.via).broken) return false;
+		cur = p.via;
+	}
+	return cur === dest;
+}
+
+/* path requests: origin asks the network for a path to dest */
+function ask(origin, dest, then, fail) {
+	const req = { origin, dest, then };
+	pending = req;
+	const seen = new Set([origin]), parent = {};
+	let answered = false;
+	log(origin === 'you'
+		? { en: `❓ Your Retchat doesn't know a way to ${NODES[dest].name.en} yet, so it asks the network: a path request.`, de: `❓ Dein Retchat kennt noch keinen Weg zu ${NODES[dest].name.de}, also fragt er ins Netz: eine Pfadanfrage.` }
+		: { en: `❓ ${NODES[origin].name.en} doesn't know a way to ${NODES[dest].name.en} yet and asks the network.`, de: `❓ ${NODES[origin].name.de} kennt noch keinen Weg zu ${NODES[dest].name.de} und fragt ins Netz.` });
+	ripple(origin, 'var(--yellow)');
+	const respond = (at, hops, id) => {
+		const next = parent[at];
+		fly(at, next, {
+			color: NODES[dest].color,
+			onArrive: (lost) => {
+				if (lost) return;
+				learn(next, dest, at, hops + 1, id);
+				if (next !== origin) later(RELAY_DELAY, () => respond(next, hops + 1, id));
+			},
+		});
+	};
+	const spread = (from) => {
+		if (answered) return;
+		for (const nb of neighbours(from)) {
+			if (nb.edge.broken || seen.has(nb.id)) continue;
+			const to = nb.id;
+			fly(from, to, {
+				label: '?', color: '#c9921a',
+				onArrive: (lost) => {
+					if (lost || seen.has(to) || answered || NODES[to].offline) return;
+					seen.add(to); parent[to] = from;
+					pingNode(to);
+					if (to === dest) {
+						answered = true;
+						log({
+							en: `🙋 ${NODES[dest].name.en} hears the question and answers with a fresh announce.`,
+							de: `🙋 ${NODES[dest].name.de} hört die Frage und antwortet mit einem frischen Announce.`,
+						});
+						later(350, () => announce(dest, true));
+					} else if (NODES[to].kind === 'relay' && validPath(to, dest)) {
+						answered = true;
+						log({
+							en: `💡 ${NODES[to].name.en} already knows the way to ${NODES[dest].name.en} and answers on its behalf.`,
+							de: `💡 ${NODES[to].name.de} kennt den Weg zu ${NODES[dest].name.de} schon und antwortet stellvertretend.`,
+						});
+						later(RELAY_DELAY, () => respond(to, paths[to][dest].hops, ++announceSeq));
+					} else if (NODES[to].kind === 'relay') later(RELAY_DELAY, () => spread(to));
+				},
+			});
+		}
+	};
+	spread(origin);
+	whenIdle(() => { if (pending === req) { pending = null; fail(); } });
+}
+// Endpoints a route would have to pass through if they relayed like transport nodes (empty if no physical route exists).
+function endpointsInTheWay(from, dest) {
+	const parent = { [from]: null }, queue = [from];
+	while (queue.length) {
+		const cur = queue.shift();
+		if (cur === dest) break;
+		for (const nb of neighbours(cur)) {
+			if (nb.edge.broken || nb.id in parent) continue;
+			parent[nb.id] = cur; queue.push(nb.id);
+		}
+	}
+	if (!(dest in parent)) return [];
+	const out = [];
+	for (let cur = parent[dest]; cur && cur !== from; cur = parent[cur]) if (NODES[cur].kind === 'end') out.unshift(cur);
+	return out;
+}
+
+/* moving something along the known path, hop by hop, and optionally an answer back */
+function transfer(origin, dest, o) {
+	const step = (at, trail) => {
+		if (at === dest) {
+			pingNode(at);
+			o.onArrive(trail);
+			if (o.back) later(400, () => ret(trail, trail.length - 1));
+			return;
+		}
+		const p = paths[at][dest];
+		if (!p || edgeOf(at, p.via).broken) return o.onFail('stuck', at);
+		if (o.narrate && at !== origin && NODES[at].kind === 'relay' && trail.length === 2) {
+			log({
+				en: `🔎 ${NODES[at].name.en} checks its table: “${NODES[dest].name.en}? Pass it to ${NODES[p.via].name.en}.” That's all it knows.`,
+				de: `🔎 ${NODES[at].name.de} schaut in die Tabelle: „${NODES[dest].name.de}? Weiter an ${NODES[p.via].name.de}.“ Mehr weiß er nicht.`,
+			});
+		}
+		later(at === origin ? 0 : RELAY_DELAY, () => fly(at, p.via, {
+			label: o.label, color: o.color,
+			onArrive: (lost) => {
+				if (lost) return o.onFail('lost', p.via);
+				if (NODES[p.via].offline) return o.onFail('offline', at);
+				pingNode(p.via);
+				step(p.via, [...trail, p.via]);
+			},
+		}));
+	};
+	const ret = (trail, i) => {
+		if (i === 0) { pingNode(origin); if (o.onBack) o.onBack(); return; }
+		fly(trail[i], trail[i - 1], {
+			label: o.back, color: o.color,
+			onArrive: (lost) => { if (lost) return o.onFail('lost', trail[i - 1]); pingNode(trail[i - 1]); later(120, () => ret(trail, i - 1)); },
+		});
+	};
+	step(origin, [origin]);
+}
+
+/* sending a message from one device to another */
+const APP = { you: 'Retchat', mia: 'Driftline', kulu: 'kulupulipu' };
+const first = (id, l) => NODES[id].name[l].split(' · ')[0];
+function send(from, to) {
+	if (!paths[from][to]) return ask(from, to, () => send(from, to), () => noPath(from, to));
+	focus = to; renderPaths(); renderNodes();
+	const s = SENDS[from + '>' + to];
+	log(from === 'you'
+		? { en: `${s.go} You send ${s.what.en} to ${NODES[to].name.en}. It's addressed only to ${NODES[to].name.en}'s hash.`, de: `${s.go} Du schickst ${s.what.de} an ${NODES[to].name.de}. Adressiert nur an den Hash von ${NODES[to].name.de}.` }
+		: { en: `${s.go} ${first(from, 'en')} sends you ${s.what.en}. It's addressed only to your hash.`, de: `${s.go} ${first(from, 'de')} schickt dir ${s.what.de}. Adressiert nur an deinen Hash.` });
+	transfer(from, to, {
+		label: s.go, back: s.back, color: NODES[from === 'you' ? to : from].color, narrate: true,
+		onArrive: (trail) => log(to === 'you'
+			? { en: `🎯 Arrived after ${trail.length - 1} hops. Your Retchat opens it, nobody else could. Now ${s.back} travels back the same way.`, de: `🎯 Angekommen nach ${trail.length - 1} Hops. Dein Retchat öffnet sie, sonst könnte das niemand. Jetzt reist ${s.back} denselben Weg zurück.` }
+			: { en: `🎯 Arrived after ${trail.length - 1} hops. ${NODES[to].name.en} opens it, nobody else could. Now ${s.back} travels back the same way.`, de: `🎯 Angekommen nach ${trail.length - 1} Hops. ${NODES[to].name.de} öffnet es, sonst könnte das niemand. Jetzt reist ${s.back} denselben Weg zurück.` }),
+		onBack: () => log(to === 'madpico'
+			? { en: '📄 The page is here! (A real page load first builds a link with fresh keys: 3 packets, 297 bytes.)', de: '📄 Die Seite ist da! (Ein echter Seitenabruf baut vorher einen Link mit frischen Schlüsseln: 3 Pakete, 297 Bytes.)' }
+			: from === 'you'
+				? { en: '✓✓ Delivery proof received: Retchat shows two ticks. The proof is signed by the recipient, so it can\'t be faked.', de: '✓✓ Zustellbestätigung erhalten: Retchat zeigt zwei Haken. Die Bestätigung ist vom Empfänger unterschrieben, also nicht fälschbar.' }
+				: from === 'mia'
+					? { en: '✓✓ Your Retchat signed the delivery proof, and Mia\'s Driftline now shows “Delivered”.', de: '✓✓ Dein Retchat hat die Zustellbestätigung unterschrieben, und Mias Driftline zeigt jetzt „Zugestellt“.' }
+					: { en: '✓✓ kulupulipu gets your signed delivery proof. It does the same with every other member of the group.', de: '✓✓ kulupulipu bekommt deine unterschriebene Zustellbestätigung. Genauso läuft es mit jedem anderen Mitglied der Gruppe.' }),
+		onFail: (kind, at) => failed(from, to, kind, at),
+	});
+}
+const planB = (from, to) => from === 'you' && to === 'mia' && propOn;
+function failed(from, to, kind, at) {
+	if (kind === 'offline') {
+		log({
+			en: `📴 ${NODES[to].name.en} is offline. Nobody picks up, and no delivery proof comes back.`,
+			de: `📴 ${NODES[to].name.de} ist offline. Niemand nimmt ab, und es kommt keine Zustellbestätigung zurück.`,
+		});
+	} else if (kind === 'lost') {
+		log({ en: '💥 The line broke while the packet was on it. Lost!', de: '💥 Die Leitung ist gerissen, während das Paket unterwegs war. Verloren!' });
+	} else {
+		log({
+			en: `🚧 ${NODES[at].name.en} doesn't know a way to ${NODES[to].name.en} any more.`,
+			de: `🚧 ${NODES[at].name.de} kennt keinen Weg mehr zu ${NODES[to].name.de}.`,
+		});
+	}
+	if (planB(from, to)) later(900, propagate);
+	else if (from === 'mia' && propOn) log(driftlineToMailbox);
+	else if (kind !== 'offline') log({ en: 'Send again: a new path request will look for another route.', de: 'Sende nochmal: Eine neue Pfadanfrage sucht eine andere Route.' });
+}
+function noPath(from, to) {
+	const blockers = endpointsInTheWay(from, to);
+	if (NODES[to].offline && !blockers.length && isConnected(from, to)) {
+		log({
+			en: `📴 Nobody answers: ${first(to, 'en')}'s phone is off, and no relay remembers the way.`,
+			de: `📴 Niemand antwortet: ${first(to, 'de')}s Handy ist aus, und kein Relais kennt den Weg noch.`,
+		});
+	} else if (blockers.length) {
+		const en = blockers.map((id) => NODES[id].name.en).join(', '), de = blockers.map((id) => NODES[id].name.de).join(', ');
+		log({
+			en: `🚧 The only line left to ${NODES[to].name.en} runs through ${en}. That's an endpoint, not a transport node: it hears the question but doesn't pass anything on for others. So: no path.`,
+			de: `🚧 Die einzige verbliebene Leitung zu ${NODES[to].name.de} führt über ${de}. Das ist ein Endpunkt, kein Transport-Knoten: Er hört die Frage, leitet aber nichts für andere weiter. Also: kein Pfad.`,
+		});
+	} else {
+		log({
+			en: `🚧 No way to ${NODES[to].name.en} at all. Repair a line (click it again)!`,
+			de: `🚧 Es gibt gar keinen Weg zu ${NODES[to].name.de}. Repariere eine Linie (nochmal anklicken)!`,
+		});
+	}
+	if (planB(from, to)) later(900, propagate);
+	else if (from === 'mia' && propOn) log(driftlineToMailbox);
+	else log({ en: `${APP[from]} keeps the message and tries again later.`, de: `${APP[from]} behält die Nachricht und versucht es später nochmal.` });
+}
+const driftlineToMailbox = {
+	en: '📮 Driftline now hands the message to the propagation node, and your Retchat can fetch it later. That part is in the full game (🎮 at the top).',
+	de: '📮 Driftline gibt die Nachricht jetzt beim Propagation-Knoten ab, und dein Retchat kann sie später abholen. Diesen Teil gibt es im großen Spiel (🎮 oben).',
+}
+function isConnected(from, dest) {
+	const seen = new Set([from]), queue = [from];
+	while (queue.length) {
+		const cur = queue.shift();
+		if (cur === dest) return true;
+		for (const nb of neighbours(cur)) if (!nb.edge.broken && !seen.has(nb.id)) { seen.add(nb.id); queue.push(nb.id); }
+	}
+	return false;
+}
+
+/* propagation: a mailbox in the mesh */
+function propagate() {
+	if (!paths.you.prop) {
+		return ask('you', 'prop', propagate, () => log({
+			en: '📭 The propagation node can\'t be reached either. Retchat keeps the message and tries again later.',
+			de: '📭 Der Propagation-Knoten ist auch nicht erreichbar. Retchat behält die Nachricht und versucht es später nochmal.',
+		}));
+	}
+	focus = 'prop'; renderPaths(); renderNodes();
+	log({
+		en: '📮 Plan B: Retchat hands the message to the propagation node, a mailbox in the mesh.',
+		de: '📮 Plan B: Retchat gibt die Nachricht beim Propagation-Knoten ab, einem Briefkasten im Mesh.',
+	});
+	transfer('you', 'prop', {
+		label: '✉️', back: '✓', color: NODES.mia.color,
+		onArrive: () => {
+			mailbox++; renderNodes();
+			log({
+				en: '📥 Stored. The propagation node can\'t read it: it is still encrypted for Mia, and only her address is on it.',
+				de: '📥 Abgelegt. Der Propagation-Knoten kann sie nicht lesen: Sie ist weiterhin für Mia verschlüsselt, und nur ihre Adresse steht drauf.',
+			});
+		},
+		onBack: () => {
+			log({
+				en: '✓ Retchat shows one tick: handed over to the propagation node. Mia can pick it up whenever she is online.',
+				de: '✓ Retchat zeigt einen Haken: beim Propagation-Knoten abgegeben. Mia kann sie abholen, sobald sie online ist.',
+			});
+			scheduleSync();
+		},
+		onFail: () => log({ en: '💥 Didn\'t reach the propagation node. Retchat will try again.', de: '💥 Hat den Propagation-Knoten nicht erreicht. Retchat versucht es nochmal.' }),
+	});
+}
+let syncPlanned = false;
+// Mailboxes never deliver by themselves: Driftline asks on start and then every 5 minutes.
+function scheduleSync() {
+	if (syncPlanned || !propOn || !mailbox || NODES.mia.offline) return;
+	syncPlanned = true;
+	whenIdle(() => later(1500, () => {
+		syncPlanned = false;
+		if (!propOn || !mailbox || NODES.mia.offline) return;
+		log({
+			en: '⏰ Mia didn\'t click anything: Driftline checks the mailbox by itself every 5 minutes (sped up here).',
+			de: '⏰ Mia hat nichts geklickt: Driftline schaut von selbst alle 5 Minuten im Briefkasten nach (hier im Zeitraffer).',
+		});
+		fetchMail();
+	}));
+}
+function setMiaOnline(on) {
+	NODES.mia.offline = !on;
+	renderNodes(); renderInfo(); renderControls();
+	if (!on) {
+		log({
+			en: '📴 Mia switches her phone off. The relays still remember her old path for a while.',
+			de: '📴 Mia schaltet ihr Handy aus. Die Relais erinnern sich noch eine Weile an ihren alten Pfad.',
+		});
+		return;
+	}
+	log({
+		en: '📶 Mia is back online. Driftline announces itself and asks the propagation node for mail.',
+		de: '📶 Mia ist wieder online. Driftline kündigt sich an und fragt beim Propagation-Knoten nach Post.',
+	});
+	announce('mia', true);
+	whenIdle(fetchMail);
+}
+function fetchMail() {
+	if (!propOn || NODES.mia.offline) return;
+	if (!paths.mia.prop) {
+		return ask('mia', 'prop', fetchMail, () => log({
+			en: '📭 Mia can\'t reach the propagation node right now. Driftline will try again later.',
+			de: '📭 Mia erreicht den Propagation-Knoten gerade nicht. Driftline versucht es später nochmal.',
+		}));
+	}
+	const count = mailbox;
+	focus = 'prop'; renderPaths(); renderNodes();
+	transfer('mia', 'prop', {
+		label: '📥', back: count ? '✉️' : '📭', color: NODES.prop.color,
+		onArrive: () => {
+			if (count) { mailbox = 0; renderNodes(); }
+			log(count
+				? { en: `📮 The propagation node finds ${count === 1 ? 'a message' : count + ' messages'} for Mia's address and sends ${count === 1 ? 'it' : 'them'} over.`, de: `📮 Der Propagation-Knoten findet ${count === 1 ? 'eine Nachricht' : count + ' Nachrichten'} für Mias Adresse und schickt ${count === 1 ? 'sie' : 'sie alle'} rüber.` }
+				: { en: '📮 Nothing stored for Mia.', de: '📮 Für Mia liegt nichts bereit.' });
+		},
+		onBack: () => {
+			if (!count) return;
+			log({
+				en: '🍕 Mia reads “Pizza tonight?”. You didn\'t have to be online at the same time. Your Retchat stays at ✓: with propagation the sender gets no ✓✓.',
+				de: '🍕 Mia liest „Pizza heute Abend?“. Ihr musstet dafür nicht gleichzeitig online sein. Dein Retchat bleibt bei ✓: Bei Propagation bekommt der Absender kein ✓✓.',
+			});
+		},
+		onFail: () => log({ en: '💥 The pickup failed. Driftline will try again later.', de: '💥 Das Abholen hat nicht geklappt. Driftline versucht es später nochmal.' }),
+	});
+}
+function setProp(on) {
+	propOn = on;
+	if (!on) {
+		NODES.mia.offline = false; mailbox = 0;
+		for (const id in paths) delete paths[id].prop;
+		paths.prop = {};
+		if (focus === 'prop') focus = null;
+		if (selected === 'prop') selected = null;
+		log({ en: '📮 Propagation node hidden.', de: '📮 Propagation-Knoten ausgeblendet.' });
+	}
+	renderEdges(); renderPaths(); renderNodes(); renderInfo(); renderControls();
+	if (on) {
+		log({
+			en: '📮 A propagation node joins at the public hub. It keeps messages for people who are offline. Now switch Mia off and write to her!',
+			de: '📮 Am öffentlichen Hub kommt ein Propagation-Knoten dazu. Er hebt Nachrichten für Leute auf, die offline sind. Jetzt schalte Mia aus und schreib ihr!',
+		});
+		announce('prop');
+	}
+}
+
+/* cutting lines */
+function toggleEdge(e) {
+	e.broken = !e.broken;
+	if (e.broken) {
+		const dead = [];
+		for (const id in NODES) for (const d in paths[id]) if (!validPath(id, d)) dead.push([id, d]);
+		for (const [id, d] of dead) delete paths[id][d];
+		log({
+			en: `✂️ Line ${NODES[e.a].name.en} – ${NODES[e.b].name.en} is cut. ${dead.length === 1 ? '1 path entry over it is' : dead.length + ' path entries over it are'} forgotten.`,
+			de: `✂️ Leitung ${NODES[e.a].name.de} – ${NODES[e.b].name.de} ist durchtrennt. ${dead.length === 1 ? '1 Pfadeintrag darüber wird' : dead.length + ' Pfadeinträge darüber werden'} vergessen.`,
+		});
+	} else {
+		log({ en: `🔧 Line ${NODES[e.a].name.en} – ${NODES[e.b].name.en} repaired.`, de: `🔧 Leitung ${NODES[e.a].name.de} – ${NODES[e.b].name.de} repariert.` });
+		scheduleSync();
+	}
+	renderEdges(); renderPaths(); renderNodes(); renderInfo();
+}
+
+/* buttons */
+function buildControls() {
+	const ab = document.getElementById('announceBtns'), sb = document.getElementById('sendBtns'), rb = document.getElementById('recvBtns');
+	for (const d of ['mia', 'madpico', 'kulu', 'you', 'prop']) {
+		const b = document.createElement('button');
+		b.type = 'button'; b.className = 'btn'; b.dataset.announce = d;
+		b.addEventListener('click', () => { if (!busy()) { announce(d); updateButtons(); } });
+		ab.append(b);
+	}
+	for (const key of Object.keys(SENDS)) {
+		const [from, to] = key.split('>');
+		const b = document.createElement('button');
+		b.type = 'button'; b.className = 'btn'; b.dataset.send = key;
+		b.addEventListener('click', () => { if (!busy()) { send(from, to); updateButtons(); } });
+		(from === 'you' ? sb : rb).append(b);
+	}
+	document.getElementById('resetMesh').addEventListener('click', resetMesh);
+	document.getElementById('propToggle').addEventListener('click', () => { if (!busy()) { setProp(!propOn); updateButtons(); } });
+	document.getElementById('miaToggle').addEventListener('click', () => { if (!busy()) { setMiaOnline(!!NODES.mia.offline); updateButtons(); } });
+	renderControls();
+}
+function renderControls() {
+	const pt = document.getElementById('propToggle');
+	pt.setAttribute('aria-pressed', String(propOn));
+	pt.innerHTML = propOn
+		? (lang === 'de' ? '📮 Propagation ausblenden' : '📮 Hide propagation')
+		: (lang === 'de' ? '📮 Propagation einblenden' : '📮 Show propagation');
+	pt.classList.toggle('primary', propOn);
+	document.getElementById('propCtl').hidden = !propOn;
+	document.getElementById('miaToggle').innerHTML = NODES.mia.offline
+		? (lang === 'de' ? '📶 Mia kommt online' : '📶 Mia comes online')
+		: (lang === 'de' ? '📴 Mia geht offline' : '📴 Mia goes offline');
+	for (const b of document.querySelectorAll('[data-announce]')) {
+		const d = b.dataset.announce;
+		b.innerHTML = `<span class="dot" style="background:${NODES[d].color}"></span>${esc(d === 'you' ? (lang === 'de' ? 'Du' : 'You') : d === 'prop' ? '📮' : first(d, lang))}`;
+		if (d === 'prop') b.setAttribute('aria-label', N(d));
+	}
+	for (const b of document.querySelectorAll('[data-send]')) {
+		const [from, to] = b.dataset.send.split('>');
+		b.innerHTML = from === 'you'
+			? `${SENDS[b.dataset.send].go} ${esc(lang === 'de' ? 'an ' : 'to ')}${esc(first(to, lang))}`
+			: `${SENDS[b.dataset.send].go} ${esc(lang === 'de' ? 'von ' : 'from ')}${esc(first(from, lang))}`;
+	}
+	document.querySelector('[data-announce=prop]').hidden = !propOn;
+}
+function updateButtons() {
+	const b = busy();
+	for (const el of document.querySelectorAll('[data-announce],[data-send],#propToggle,#miaToggle')) el.disabled = b;
+	for (const el of document.querySelectorAll('[data-announce=mia],[data-send="mia>you"]')) el.disabled = b || !!NODES.mia.offline;
+}
+
+/* animation loop */
+function tick(now) {
+	for (let i = timers.length - 1; i >= 0; i--) {
+		if (now >= timers[i].at) { const t = timers.splice(i, 1)[0]; t.fn(); }
+	}
+	for (let i = flights.length - 1; i >= 0; i--) {
+		const f = flights[i];
+		const k = Math.min(1, (now - f.t0) / f.dur);
+		if (f.ripple) {
+			f.ripple.setAttribute('r', 26 + 40 * k);
+			f.ripple.setAttribute('opacity', 1 - k);
+			if (k >= 1) { f.ripple.remove(); flights.splice(i, 1); }
+			continue;
+		}
+		const A = NODES[f.from], B = NODES[f.to];
+		const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+		f.g.setAttribute('transform', `translate(${A.x + (B.x - A.x) * e},${A.y + (B.y - A.y) * e})`);
+		if (k >= 1) {
+			f.g.remove(); flights.splice(i, 1);
+			if (f.onArrive) f.onArrive(f.edge.broken);
+		}
+	}
+	const b = busy();
+	if (b !== wasBusy) { wasBusy = b; updateButtons(); }
+	if (!b && idleHooks.length) { const hooks = idleHooks; idleHooks = []; hooks.forEach((fn) => fn()); }
+	requestAnimationFrame(tick);
+}
+
+langListeners.push(() => { renderLog(); renderNodes(); renderInfo(); renderControls(); });
+
+/* ---------- 3: envelope ---------- */
+let envView = 'relay';
+const miaAddr = hex(randBytes(16));
+function renderPacket(animate) {
+	const el = document.getElementById('packet');
+	const noise = hex(randBytes(40)).replace(/(.{2})/g, '$1 ').trim();
+	const rows = envView === 'relay'
+		? [
+			[{ en: 'to', de: 'an' }, `<span>&lt;${miaAddr}&gt;</span>`],
+			[{ en: 'from', de: 'von' }, `<span class="locked">${lang === 'de' ? '— gibt es nicht' : '— there is no such field'}</span>`],
+			['hops', '<span>2</span>'],
+			[{ en: 'content', de: 'Inhalt' }, `<span class="locked">🔒 ${noise} …</span>`],
+		]
+		: [
+			[{ en: 'from', de: 'von' }, `<span class="open">${lang === 'de' ? 'Du (Retchat) · Unterschrift ✓ passt zu deinem Schlüssel' : 'You (Retchat) · signature ✓ matches your key'}</span>`],
+			[{ en: 'title', de: 'Titel' }, '<span class="open">—</span>'],
+			[{ en: 'message', de: 'Nachricht' }, `<span class="open">${lang === 'de' ? 'Pizza heute Abend? 🍕' : 'Pizza tonight? 🍕'}</span>`],
+			[{ en: 'reply', de: 'Antwort' }, `<span class="open">${lang === 'de' ? '✓✓ zurück an dich, ohne deine Adresse zu verraten' : '✓✓ back to you, without revealing your address'}</span>`],
+		];
+	el.innerHTML = rows.map(([k, v]) => `<div class="row"><b>${esc(tr(k))}</b>${v}</div>`).join('');
+	el.style.borderColor = envView === 'relay' ? 'var(--line)' : 'var(--pink)';
+	if (animate) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+}
+for (const b of document.querySelectorAll('.tabs [data-view]')) {
+	b.addEventListener('click', () => {
+		envView = b.dataset.view;
+		for (const o of document.querySelectorAll('.tabs [data-view]')) o.setAttribute('aria-selected', String(o === b));
+		renderPacket(true);
+	});
+}
+langListeners.push(() => renderPacket(false));
+
+/* ---------- 4: speed ---------- */
+const MIN_LOG = Math.log10(5), MAX_LOG = 9;
+const PRESETS = [
+	{ bps: 5, label: { en: '5 bit/s · the bare minimum', de: '5 Bit/s · das absolute Minimum' } },
+	{ bps: 1200, label: { en: '1200 bit/s · packet radio', de: '1200 Bit/s · Packet Radio' } },
+	{ bps: 3000, label: { en: '~3 kbit/s · LoRa (RNode)', de: '~3 kbit/s · LoRa (RNode)' } },
+	{ bps: 50e6, label: { en: '50 Mbit/s · Wi-Fi', de: '50 Mbit/s · WLAN' } },
+	{ bps: 1e9, label: { en: '1 Gbit/s · fibre', de: '1 Gbit/s · Glasfaser' } },
+];
+const ITEMS = [
+	{ bytes: 297, label: { en: 'Set up a link (3 packets)', de: 'Einen Link aufbauen (3 Pakete)' } },
+	{ bytes: 500, label: { en: 'One full packet (500 bytes)', de: 'Ein volles Paket (500 Bytes)' } },
+	{ bytes: 1200, label: { en: 'A small madpico page (1.2 KB)', de: 'Eine kleine madpico-Seite (1,2 KB)' } },
+	{ bytes: 300000, label: { en: 'A photo (300 KB)', de: 'Ein Foto (300 KB)' } },
+];
+const sliderToBps = (v) => Math.pow(10, MIN_LOG + (MAX_LOG - MIN_LOG) * v / 1000);
+const bpsToSlider = (b) => Math.round((Math.log10(b) - MIN_LOG) / (MAX_LOG - MIN_LOG) * 1000);
+function fmtNum(n, digits) { return n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits }); }
+function fmtBps(b) {
+	const unit = lang === 'de' ? 'Bit/s' : 'bit/s';
+	if (b < 1000) return fmtNum(b, b < 100 ? 1 : 0) + ' ' + unit;
+	if (b < 1e6) return fmtNum(b / 1e3, 1) + ' k' + unit.toLowerCase();
+	if (b < 1e9 * .999) return fmtNum(b / 1e6, 1) + ' M' + unit.toLowerCase();
+	return fmtNum(b / 1e9, 1) + ' G' + unit.toLowerCase();
+}
+function fmtTime(s) {
+	const de = lang === 'de';
+	if (s < 0.001) return de ? 'sofort' : 'instantly';
+	if (s < 1) return fmtNum(s * 1000, 0) + ' ms';
+	if (s < 60) return fmtNum(s, 1) + ' s';
+	if (s < 3600) return fmtNum(s / 60, 1) + ' min';
+	if (s < 86400) return fmtNum(s / 3600, 1) + (de ? ' Std.' : ' h');
+	return fmtNum(s / 86400, 1) + (de ? ' Tage' : ' days');
+}
+function renderSpeed() {
+	const bps = sliderToBps(+document.getElementById('speedRange').value);
+	document.getElementById('speedValue').textContent = fmtBps(bps);
+	document.getElementById('speedTable').innerHTML = ITEMS.map((it) => `<tr><td>${esc(tr(it.label))}</td><td>${fmtTime(it.bytes * 8 / bps)}</td></tr>`).join('');
+	const q = bps < 50
+		? { en: '🐌 Slower than a snail, yet a short message still arrives within minutes. Reticulum keeps going.', de: '🐌 Langsamer als eine Schnecke, und trotzdem kommt eine kurze Nachricht in Minuten an. Reticulum macht weiter.' }
+		: bps < 20000
+			? { en: '📻 Radio territory: kilometres of range without any infrastructure. Perfect for chats and small pages.', de: '📻 Funk-Gebiet: Kilometer Reichweite ganz ohne Infrastruktur. Perfekt für Chats und kleine Seiten.' }
+			: bps < 1e8
+				? { en: '📶 Comfortable: photos, files and pages fly. Same protocol as on the radio, nothing to switch.', de: '📶 Gemütlich: Fotos, Dateien und Seiten fliegen. Dasselbe Protokoll wie beim Funk, nichts umzuschalten.' }
+				: { en: '🚀 Fibre speed. And all of it can be in one network with the slow radio links, at the same time.', de: '🚀 Glasfaser-Tempo. Und alles kann gleichzeitig mit den langsamen Funkstrecken in einem Netz sein.' };
+	document.getElementById('speedQuip').textContent = tr(q);
+}
+(() => {
+	const box = document.getElementById('speedPresets');
+	for (const p of PRESETS) {
+		const b = document.createElement('button');
+		b.type = 'button'; b.className = 'btn'; b.dataset.bps = p.bps;
+		b.addEventListener('click', () => { document.getElementById('speedRange').value = bpsToSlider(p.bps); renderSpeed(); });
+		box.append(b);
+	}
+	document.getElementById('speedRange').addEventListener('input', renderSpeed);
+})();
+function renderPresets() { for (const b of document.querySelectorAll('#speedPresets button')) b.textContent = tr(PRESETS.find((p) => String(p.bps) === b.dataset.bps).label); }
+langListeners.push(renderSpeed, renderPresets);
+
+/* ---------- start ---------- */
+buildMesh();
+buildControls();
+resetMesh();
+renderIdentity(null);
+const urlLang = new URLSearchParams(location.search).get('lang');
+let stored = null; try { stored = localStorage.getItem('lang'); } catch (e) {}
+setLang(urlLang || stored || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
