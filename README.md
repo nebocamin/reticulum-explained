@@ -41,6 +41,10 @@ The language follows your browser; switch with EN/DE at the top or add `?lang=de
 
 The behaviour follows the real code where it matters: path selection like RNS, LXMF autopeering up to 4 hops, no "delivered" for propagated messages, Driftline falling back to the propagation node (v1.3.3), NomadNet's 6-hour sync interval.
 
+## Sister project
+
+[Matrix, explained](https://github.com/nebocamin/matrix-explained) shows how messages flow in a Matrix group chat, with homeservers, federation and room copies: <https://nebocamin.github.io/matrix-explained/>
+
 ## Run it
 
 Two self-contained HTML files, no build, no dependencies, no tracking. Open `index.html` in a browser, also offline.

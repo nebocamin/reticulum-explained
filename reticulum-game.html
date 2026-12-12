@@ -35,29 +35,47 @@ a { color: var(--blue); }
 .lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* layout */
-.game { height: calc(100% - 50px); display: grid; grid-template-columns: 285px minmax(0, 1fr) 320px; gap: 12px; padding: 12px; }
+.game { height: calc(100% - 50px); display: grid; grid-template-columns: 330px minmax(0, 1fr) 330px; gap: 12px; padding: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; box-shadow: var(--shadow); }
-.panel { min-height: 0; overflow: auto; padding: .8rem .9rem; }
 .stage { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
 .mapcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: .4rem; }
 .svgwrap { position: relative; flex: 1 1 auto; min-height: 0; }
 #mesh { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
-.below { flex: 0 0 clamp(190px, 36vh, 300px); display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; min-height: 0; }
-.below .card { padding: .7rem .9rem; overflow: auto; font-size: .88rem; }
 .logpanel { display: flex; flex-direction: column; padding: .8rem .9rem; min-height: 0; }
+.side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.side .card { padding: .7rem .9rem; overflow: auto; font-size: .88rem; min-height: 0; }
+#nodeinfo { flex: 1 1 55%; }
+.side .tips { flex: 1 1 45%; }
+@media (max-width: 1440px) {
+	.game { grid-template-columns: 250px minmax(0, 1fr) 250px; }
+	.controls { gap: .1rem 1rem; padding: .6rem .8rem .7rem; }
+	.controls .btn { font-size: .78rem; padding: .16rem .5rem; }
+	.maplegend { font-size: .74rem; gap: .2rem .8rem; }
+}
+@media (max-width: 1180px) and (min-width: 1051px) {
+	html, body { height: auto; }
+	.game { height: auto; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: calc(100vh - 50px - 24px) auto; }
+	.side { grid-column: 1 / -1; flex-direction: row; }
+	.side .card { flex: 1 1 0; max-height: 26rem; }
+}
 @media (max-width: 1050px) {
 	html, body { height: auto; }
 	.game { height: auto; display: flex; flex-direction: column; }
+	.stage { order: 1; }
+	.logpanel { order: 2; max-height: 24rem; }
+	.side { order: 3; }
+	.side .card { flex: none; }
 	.svgwrap { aspect-ratio: 820 / 500; }
-	.below { flex: none; grid-template-columns: 1fr; }
-	.logpanel { max-height: 24rem; }
 	.bar { flex-wrap: wrap; height: auto; padding: .5rem 1rem; gap: .6rem 1rem; }
-	.game { height: auto; }
 }
 
 /* controls */
-.controls h3, .logpanel h3, .below h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: .6rem 0 .25rem; }
-.controls h3:first-child, .logpanel h3, .below h3 { margin-top: 0; }
+.controls { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem 1.4rem; padding: .7rem .9rem .8rem; }
+.controls > div { min-width: 0; }
+@media (max-width: 760px) { .controls { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .controls { grid-template-columns: 1fr; } }
+.controls h3, .logpanel h3, .side h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: .6rem 0 .25rem; }
+.controls > div > h3:first-child, .logpanel h3, .side h3 { margin-top: 0; }
 .row { display: flex; flex-wrap: wrap; gap: .3rem; }
 .btn { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer; transition: transform .1s, border-color .15s; }
 .btn:hover:not(:disabled) { border-color: var(--ink); }
@@ -129,36 +147,9 @@ a { color: var(--blue); }
 </header>
 
 <div class="game">
-	<aside class="card panel controls">
-		<h3>📣 <span lang="en">Announce</span><span lang="de">Ankündigen</span></h3>
-		<div class="row" id="announceBtns"></div>
-
-		<h3>✉️ <span lang="en">Send from your Retchat</span><span lang="de">Aus deinem Retchat senden</span></h3>
-		<div class="row" id="sendBtns"></div>
-
-		<h3>📩 <span lang="en">Receive</span><span lang="de">Empfangen</span></h3>
-		<div class="row" id="recvBtns"></div>
-
-		<h3>📱 <span lang="en">Devices</span><span lang="de">Geräte</span></h3>
-		<div class="row">
-			<button type="button" class="btn" id="youToggle" aria-pressed="false"></button>
-			<button type="button" class="btn" id="miaToggle" aria-pressed="false"></button>
-			<button type="button" class="btn" id="transportToggle" aria-pressed="false"></button>
-		</div>
-
-		<h3>📮 <span lang="en">Mailbox</span><span lang="de">Briefkasten</span></h3>
-		<div class="row">
-			<button type="button" class="btn" id="propToggle" aria-pressed="true"></button>
-			<button type="button" class="btn" id="ownBoxToggle" aria-pressed="false"></button>
-			<button type="button" class="btn" id="syncBtn"></button>
-		</div>
-		<div id="mailStatus"></div>
-
-		<h3>✂️ <span lang="en">Lines</span><span lang="de">Leitungen</span></h3>
-		<div class="row">
-			<button type="button" class="btn" id="repairAll">🔧 <span lang="en">Repair all</span><span lang="de">Alle reparieren</span></button>
-			<button type="button" class="btn" id="resetMesh">↺ <span lang="en">Start over</span><span lang="de">Neu anfangen</span></button>
-		</div>
+	<aside class="card logpanel">
+		<h3>📜 <span lang="en">What's happening</span><span lang="de">Was passiert</span></h3>
+		<ul id="log" aria-live="polite"></ul>
 	</aside>
 
 	<section class="stage">
@@ -181,35 +172,64 @@ a { color: var(--blue); }
 				<span class="row" id="focusBtns"></span>
 			</div>
 		</div>
-		<div class="below">
-			<div class="card" id="nodeinfo"></div>
-			<div class="card tips">
-				<h3>💡 <span lang="en">Try this</span><span lang="de">Probier mal</span></h3>
-				<ol lang="en">
-					<li>Let Mia announce, write to her, follow the arrows.</li>
-					<li>Cut <i>Home router – Public hub</i>, send again: the radio route.</li>
-					<li>Also cut <i>Retchat – Rooftop</i> and <i>Hub – Hilltop</i>: kulupulipu? Then Mia as transport.</li>
-					<li>Mia offline, write to her, Mia online again: the mailbox.</li>
-					<li>Cut both of your lines, let Mia write, repair one, sync.</li>
-					<li>Announce yourself, go offline, let Mia write: what does Driftline do?</li>
-					<li>Give Mia her own mailbox 📮B and write to the offline Mia: A passes it on to B. Then cut <i>Hub – Hilltop</i> and try again.</li>
-				</ol>
-				<ol lang="de">
-					<li>Mia ankündigen lassen, ihr schreiben, den Pfeilen folgen.</li>
-					<li><i>WLAN-Router – Hub</i> trennen, nochmal senden: der Funkweg.</li>
-					<li>Dazu <i>Retchat – Dach</i> und <i>Hub – Hügel</i> trennen: kulupulipu? Dann Mia als Transport.</li>
-					<li>Mia offline, ihr schreiben, Mia wieder online: der Briefkasten.</li>
-					<li>Deine beiden Leitungen trennen, Mia schreiben lassen, eine reparieren, synchronisieren.</li>
-					<li>Kündige dich an, geh offline, lass Mia schreiben: Was macht Driftline?</li>
-					<li>Gib Mia ihren eigenen Briefkasten 📮B und schreib der Offline-Mia: A reicht an B weiter. Dann <i>Hub – Hügel</i> trennen und nochmal.</li>
-				</ol>
+
+		<div class="card controls">
+			<div>
+				<h3>📣 <span lang="en">Announce</span><span lang="de">Ankündigen</span></h3>
+				<div class="row" id="announceBtns"></div>
+				<h3>✉️ <span lang="en">Send from your Retchat</span><span lang="de">Aus deinem Retchat senden</span></h3>
+				<div class="row" id="sendBtns"></div>
+			</div>
+			<div>
+				<h3>📩 <span lang="en">Receive</span><span lang="de">Empfangen</span></h3>
+				<div class="row" id="recvBtns"></div>
+				<h3>📱 <span lang="en">Devices</span><span lang="de">Geräte</span></h3>
+				<div class="row">
+					<button type="button" class="btn" id="youToggle" aria-pressed="false"></button>
+					<button type="button" class="btn" id="miaToggle" aria-pressed="false"></button>
+					<button type="button" class="btn" id="transportToggle" aria-pressed="false"></button>
+				</div>
+			</div>
+			<div>
+				<h3>📮 <span lang="en">Mailbox</span><span lang="de">Briefkasten</span></h3>
+				<div class="row">
+					<button type="button" class="btn" id="propToggle" aria-pressed="true"></button>
+					<button type="button" class="btn" id="ownBoxToggle" aria-pressed="false"></button>
+					<button type="button" class="btn" id="syncBtn"></button>
+				</div>
+				<div id="mailStatus"></div>
+				<h3>✂️ <span lang="en">Lines</span><span lang="de">Leitungen</span></h3>
+				<div class="row">
+					<button type="button" class="btn" id="repairAll">🔧 <span lang="en">Repair all</span><span lang="de">Alle reparieren</span></button>
+					<button type="button" class="btn" id="resetMesh">↺ <span lang="en">Start over</span><span lang="de">Neu anfangen</span></button>
+				</div>
 			</div>
 		</div>
 	</section>
 
-	<aside class="card logpanel">
-		<h3>📜 <span lang="en">What's happening</span><span lang="de">Was passiert</span></h3>
-		<ul id="log" aria-live="polite"></ul>
+	<aside class="side">
+		<div class="card" id="nodeinfo"></div>
+		<div class="card tips">
+			<h3>💡 <span lang="en">Try this</span><span lang="de">Probier mal</span></h3>
+			<ol lang="en">
+				<li>Let Mia announce, write to her, follow the arrows.</li>
+				<li>Cut <i>Home router – Public hub</i>, send again: the radio route.</li>
+				<li>Also cut <i>Retchat – Rooftop</i> and <i>Hub – Hilltop</i>: kulupulipu? Then Mia as transport.</li>
+				<li>Mia offline, write to her, Mia online again: the mailbox.</li>
+				<li>Cut both of your lines, let Mia write, repair one, sync.</li>
+				<li>Announce yourself, go offline, let Mia write: what does Driftline do?</li>
+				<li>Give Mia her own mailbox 📮B and write to the offline Mia: A passes it on to B. Then cut <i>Hub – Hilltop</i> and try again.</li>
+			</ol>
+			<ol lang="de">
+				<li>Mia ankündigen lassen, ihr schreiben, den Pfeilen folgen.</li>
+				<li><i>WLAN-Router – Hub</i> trennen, nochmal senden: der Funkweg.</li>
+				<li>Dazu <i>Retchat – Dach</i> und <i>Hub – Hügel</i> trennen: kulupulipu? Dann Mia als Transport.</li>
+				<li>Mia offline, ihr schreiben, Mia wieder online: der Briefkasten.</li>
+				<li>Deine beiden Leitungen trennen, Mia schreiben lassen, eine reparieren, synchronisieren.</li>
+				<li>Kündige dich an, geh offline, lass Mia schreiben: Was macht Driftline?</li>
+				<li>Gib Mia ihren eigenen Briefkasten 📮B und schreib der Offline-Mia: A reicht an B weiter. Dann <i>Hub – Hügel</i> trennen und nochmal.</li>
+			</ol>
+		</div>
 	</aside>
 </div>
 
